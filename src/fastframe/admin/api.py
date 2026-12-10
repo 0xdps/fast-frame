@@ -55,6 +55,7 @@ from fastframe.admin.serializers import (
 )
 from fastframe.admin.site import ModelAdmin, admin_site
 from fastframe.db.session import _get_session_factory, _session_ctx
+from fastframe.http.body import json_object_body
 from fastframe.models.exceptions import DoesNotExist, ValidationError
 
 
@@ -151,7 +152,7 @@ def _build_crud_router(
     # ------------------------------------------------------------------
 
     @router.get("/schema")
-    async def get_schema(
+    def get_schema(
         current_user: Any = Depends(auth_dependency),
     ) -> dict[str, Any]:
         """Return metadata for every registered model.
@@ -180,7 +181,7 @@ def _build_crud_router(
     # ------------------------------------------------------------------
 
     @router.get("/counts")
-    async def get_counts(
+    def get_counts(
         request: Request,
         session=Depends(_admin_session),
         current_user: Any = Depends(auth_dependency),
@@ -205,7 +206,7 @@ def _build_crud_router(
     # ------------------------------------------------------------------
 
     @router.get("/{resource}")
-    async def list_records(
+    def list_records(
         resource: str,
         request: Request,
         page: int = Query(1, ge=1),
@@ -270,7 +271,7 @@ def _build_crud_router(
     # ------------------------------------------------------------------
 
     @router.get("/{resource}/filters")
-    async def list_filters(
+    def list_filters(
         resource: str,
         request: Request,
         session=Depends(_admin_session),
@@ -301,7 +302,7 @@ def _build_crud_router(
     # ------------------------------------------------------------------
 
     @router.get("/{resource}/choices/{field_name}")
-    async def fk_choices(
+    def fk_choices(
         resource: str,
         field_name: str,
         q: str = "",
@@ -358,7 +359,7 @@ def _build_crud_router(
     # ------------------------------------------------------------------
 
     @router.get("/{resource}/{record_id}")
-    async def get_record(
+    def get_record(
         resource: str,
         record_id: str,
         session=Depends(_admin_session),
@@ -377,19 +378,18 @@ def _build_crud_router(
     # ------------------------------------------------------------------
 
     @router.post("/{resource}", status_code=201)
-    async def create_record(
+    def create_record(
         resource: str,
         request: Request,
         session=Depends(_admin_session),
         current_user: Any = Depends(auth_dependency),
+        payload: dict[str, Any] = Depends(json_object_body),
     ) -> dict[str, Any]:
         """Create a record. Returns 422 with per-field errors on validation failure."""
         _session_ctx.set(session)
         model, model_admin = _find_resource(resource)
         if not model_admin.get_has_add_permission(current_user):
             raise HTTPException(status_code=403, detail="Permission denied")
-
-        payload = await _json_body(request)
 
         try:
             cleaned = deserialize_payload(model, payload)
@@ -426,12 +426,13 @@ def _build_crud_router(
     # ------------------------------------------------------------------
 
     @router.put("/{resource}/{record_id}")
-    async def update_record(
+    def update_record(
         resource: str,
         record_id: str,
         request: Request,
         session=Depends(_admin_session),
         current_user: Any = Depends(auth_dependency),
+        payload: dict[str, Any] = Depends(json_object_body),
     ) -> dict[str, Any]:
         """Update a record (partial updates allowed)."""
         _session_ctx.set(session)
@@ -439,7 +440,6 @@ def _build_crud_router(
         if not model_admin.get_has_change_permission(current_user):
             raise HTTPException(status_code=403, detail="Permission denied")
 
-        payload = await _json_body(request)
         instance = _get_instance(model, record_id)
         before = serialize_instance(instance, include_relations=False)
 
@@ -487,7 +487,7 @@ def _build_crud_router(
     # ------------------------------------------------------------------
 
     @router.delete("/{resource}/{record_id}")
-    async def delete_record(
+    def delete_record(
         resource: str,
         record_id: str,
         session=Depends(_admin_session),
@@ -527,7 +527,7 @@ def _build_crud_router(
         return {"data": data}
 
     @router.delete("/{resource}")
-    async def bulk_delete_records(
+    def bulk_delete_records(
         resource: str,
         ids: list[str] = Query(...),
         session=Depends(_admin_session),
@@ -965,17 +965,6 @@ def _resolve_fk_target(model: type, field: Any) -> type:
         if mapper.class_.__name__ == target_name:
             return mapper.class_
     raise HTTPException(status_code=500, detail=f"Cannot resolve FK target: {field.to}")
-
-
-async def _json_body(request: Request) -> dict[str, Any]:
-    """Parse the request JSON body, ensuring it's an object."""
-    try:
-        body = await request.json()
-    except Exception:
-        raise HTTPException(status_code=400, detail="Invalid JSON body") from None
-    if not isinstance(body, dict):
-        raise HTTPException(status_code=400, detail="JSON body must be an object")
-    return body
 
 
 __all__ = ["get_admin_api_router"]

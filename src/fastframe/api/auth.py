@@ -10,9 +10,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 
 from fastframe.contrib.auth.dependencies import snapshot_user as _snapshot_user
+from fastframe.http.body import json_object_body
 
 
 def require_token_user(request: Request) -> Any:
@@ -51,7 +52,7 @@ def get_rest_auth_router() -> APIRouter:
     router = APIRouter(prefix="/api/auth", tags=["rest-auth"], include_in_schema=enable_docs)
 
     @router.post("/token", status_code=201)
-    async def obtain_token(request: Request) -> dict[str, Any]:
+    def obtain_token(request: Request, body: dict[str, Any] = Depends(json_object_body)) -> dict[str, Any]:
         """Exchange username/password for a new API token (shown once).
 
         Optional body fields: ``name`` (label) and ``expiresInDays`` (int,
@@ -62,13 +63,6 @@ def get_rest_auth_router() -> APIRouter:
         from fastframe.contrib.auth.tokens import create_token
         from fastframe.core.ratelimit import enforce_login_rate_limit, record_login_success
         from fastframe.db.session import session_scope
-
-        try:
-            body = await request.json()
-        except Exception as e:
-            raise HTTPException(status_code=400, detail="Invalid JSON body") from e
-        if not isinstance(body, dict):
-            raise HTTPException(status_code=400, detail="JSON body must be an object")
 
         username = str(body.get("username", ""))
         password = str(body.get("password", ""))
@@ -90,7 +84,7 @@ def get_rest_auth_router() -> APIRouter:
         return {"data": {"token": raw_token}}
 
     @router.delete("/token")
-    async def revoke_current_token(request: Request) -> dict[str, Any]:
+    def revoke_current_token(request: Request) -> dict[str, Any]:
         """Revoke the token used to authenticate this request."""
         from fastframe.contrib.auth.tokens import revoke_token
         from fastframe.db.session import session_scope

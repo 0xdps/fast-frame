@@ -210,7 +210,7 @@ def _built_admin_router(directory: pathlib.Path, prefix: str) -> APIRouter:
     @router.get("")
     @router.get("/")
     @router.get("/{full_path:path}")
-    async def serve_built_admin(request: Request, full_path: str = "") -> Any:
+    def serve_built_admin(request: Request, full_path: str = "") -> Any:
         login_page = _admin_login_redirect(request)
         if login_page is not None:
             return login_page
