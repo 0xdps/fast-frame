@@ -8,6 +8,22 @@ import pytest
 MINIPROJECT_ROOT = Path(__file__).resolve().parent / "fixtures" / "miniproject"
 
 
+#: Password-hash rounds in tests. Production uses PASSWORD_HASH_ITERATIONS
+#: (600,000); at that cost hashing dominates the suite's run time.
+TEST_HASH_ITERATIONS = 1_000
+
+from fastframe.contrib.auth import hashers as _hashers  # noqa: E402
+
+#: The unpatched function, for tests of the production default.
+REAL_HASH_ITERATIONS = _hashers.hash_iterations
+
+
+@pytest.fixture(autouse=True)
+def _cheap_password_hashing(monkeypatch):
+    """Hash passwords with few rounds; tests of the real cost override this."""
+    monkeypatch.setattr("fastframe.contrib.auth.hashers.hash_iterations", lambda: TEST_HASH_ITERATIONS)
+
+
 @pytest.fixture(autouse=True)
 def _reset_rate_limiters():
     """The login rate limiter is a process-global singleton (it has to be,
