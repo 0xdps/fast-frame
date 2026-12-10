@@ -162,26 +162,64 @@ def test_user_name_methods():
     assert user.get_short_name() == "testuser"  # Falls back to username
 
 
-def test_authenticate_hashes_dummy_password_for_unknown_username(monkeypatch):
-    """authenticate() should still do password-hashing work for an unknown
-    username — otherwise "no such user" responds measurably faster than
-    "wrong password for a real user", leaking which usernames exist."""
-    import fastframe.contrib.auth as auth_module
+def _count_pbkdf2(monkeypatch) -> list[int]:
+    import hashlib
+
     import fastframe.contrib.auth.hashers as hashers_module
 
-    calls = []
-    real_check = hashers_module.check_password
+    calls: list[int] = []
+    real = hashlib.pbkdf2_hmac
 
-    def spy(password, encoded):
-        calls.append(encoded)
-        return real_check(password, encoded)
+    def counting(*args, **kwargs):
+        calls.append(1)
+        return real(*args, **kwargs)
 
-    monkeypatch.setattr(hashers_module, "check_password", spy)
+    monkeypatch.setattr(hashers_module.hashlib, "pbkdf2_hmac", counting)
+    return calls
+
+
+@pytest.mark.parametrize(
+    ("username", "password"),
+    [
+        ("no-such-user", "whatever"),  # unknown username
+        ("timing-active", "wrong-pass"),  # wrong password
+        ("timing-active", "correct-pass"),  # success
+        ("timing-inactive", "correct-pass"),  # inactive account
+        ("timing-unusable", "whatever"),  # no usable password
+    ],
+)
+def test_authenticate_costs_exactly_one_hash_on_every_path(monkeypatch, username, password):
+    """Each path runs PBKDF2 exactly once, so response time doesn't reveal
+    whether a username exists, is inactive, or has no usable password."""
+    import fastframe.contrib.auth as auth_module
 
     with session_scope():
-        result = auth_module.authenticate("no-such-user", "whatever")
-    assert result is None
-    assert len(calls) == 1  # hashed against the dummy value, not skipped
+        for name, active, raw in (
+            ("timing-active", True, "correct-pass"),
+            ("timing-inactive", False, "correct-pass"),
+            ("timing-unusable", True, None),
+        ):
+            user = User(username=name, email=f"{name}@example.com", is_active=active)
+            user.password = ""
+            if raw:
+                user.set_password(raw)
+            user.save()
+
+    calls = _count_pbkdf2(monkeypatch)
+    with session_scope():
+        result = auth_module.authenticate(username, password)
+    assert len(calls) == 1
+    assert (result is not None) == (username == "timing-active" and password == "correct-pass")
+
+
+def test_dummy_hash_matches_make_password_shape():
+    """The dummy hash must cost what a real one does: same algorithm and
+    salt/digest lengths as make_password()."""
+    from fastframe.contrib.auth.hashers import DUMMY_PASSWORD_HASH, make_password
+
+    real = make_password("x")
+    assert [len(part) for part in DUMMY_PASSWORD_HASH.split("$")] == [len(p) for p in real.split("$")]
+    assert DUMMY_PASSWORD_HASH.split("$")[0] == real.split("$")[0]
 
 
 def test_authenticate_rejects_inactive_user():
