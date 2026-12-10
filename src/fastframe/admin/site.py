@@ -238,8 +238,18 @@ class ModelAdmin:
         """Resolve delete permission for ``user`` (a request-scoped snapshot)."""
         return self._resolve_permission("delete", self.has_delete_permission, user)
 
+    def permissions_enforced(self) -> bool:
+        """Whether per-user permission strings decide access to this model.
+
+        Always true for the auth models (the active user model and
+        ``Group``), whatever ``enforce_permissions`` says: who may create,
+        edit, or delete accounts must never default to "anyone who can log
+        in". Grant ``auth.change_user`` etc. or make the user a superuser.
+        """
+        return self.enforce_permissions or is_auth_model(self.model)
+
     def _resolve_permission(self, action: str, static_value: bool, user: Any) -> bool:
-        if not self.enforce_permissions:
+        if not self.permissions_enforced():
             return static_value
         if not static_value:
             return False  # hard override: always denied, regardless of permission strings
@@ -262,6 +272,25 @@ class ModelAdmin:
         return {
             key: value for key, value in cleaned.items() if (allowed is None or key in allowed) and key not in blocked
         }
+
+
+_AUTH_MODEL_MODULES = ("fastframe.contrib.auth.models", "fastframe.contrib.auth.access")
+
+
+def is_auth_model(model: type) -> bool:
+    """True for models that control who can log in or what they can do.
+
+    That is the built-in ``User``/``Group`` (and ``UserAccess``), plus the
+    project's active ``AUTH_USER_MODEL`` when it is a custom model.
+    """
+    if getattr(model, "__module__", "") in _AUTH_MODEL_MODULES:
+        return True
+    try:
+        from fastframe.contrib.auth import get_user_model
+
+        return model is get_user_model()
+    except Exception:  # noqa: BLE001 - misconfigured AUTH_USER_MODEL: not an auth model
+        return False
 
 
 class AdminSite:
@@ -358,4 +387,4 @@ class AdminSite:
 admin_site = AdminSite()
 
 
-__all__ = ["ModelAdmin", "AdminSite", "admin_site"]
+__all__ = ["ModelAdmin", "AdminSite", "admin_site", "is_auth_model"]

@@ -58,6 +58,7 @@ def get_auth_router() -> APIRouter:
     async def login(request: Request, response: Response) -> dict[str, Any]:
         """Verify credentials and set the shared session cookie."""
         from fastframe.contrib.auth import authenticate
+        from fastframe.contrib.auth.access import session_version
         from fastframe.core.ratelimit import enforce_login_rate_limit, record_login_success
         from fastframe.db.session import session_scope
 
@@ -78,10 +79,10 @@ def get_auth_router() -> APIRouter:
             if user is None:
                 raise HTTPException(status_code=401, detail="Invalid username or password")
             snapshot = snapshot_user(user)
-            session_version = user.session_version
+            current_session_version = session_version(user)
 
         record_login_success(request, username)
-        set_session_cookie(response, user_id=snapshot.id, session_version=session_version)
+        set_session_cookie(response, user_id=snapshot.id, session_version=current_session_version)
         return {"data": _user_summary(snapshot)}
 
     @router.post("/logout")

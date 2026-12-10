@@ -97,6 +97,13 @@ Every admin API and REST API route (`list`, `get`, `create`, `update`,
 these `get_has_*_permission(user)` methods now, not the raw attributes
 directly — so this is safe to flip per-model without touching route code.
 
+**Auth models are always enforced.** The active user model and `Group`
+behave as if `enforce_permissions = True`, even with a plain `ModelAdmin`
+(see `ModelAdmin.permissions_enforced()` and
+`fastframe.admin.site.is_auth_model`). Grant `auth.view_user`,
+`auth.change_user`, `auth.add_group`, … to let a non-superuser manage
+accounts.
+
 **Backward compatibility:** `enforce_permissions` defaults to `False`.
 Every existing `ModelAdmin` keeps its old, static, everyone-or-nobody
 behavior until you explicitly opt a model in.
@@ -128,6 +135,7 @@ FastAPI dependency for any app route, session-cookie-authenticated — see
 
 ```python
 from fastframe.contrib.auth.dependencies import permission_required
+
 
 @router.get("/reports", dependencies=[Depends(permission_required("reports.view_report"))])
 def list_reports(): ...

@@ -30,3 +30,9 @@ class CustomUser(Model):
 
     def check_password(self, raw_password: str) -> bool:
         return check_password(raw_password, self.password)
+
+
+# Privileges (admin access, superuser, permissions) live in their own table,
+# keyed by this user model. Importing it here registers it with this app so
+# makemigrations creates it. Must come after CustomUser is defined.
+from fastframe.contrib.auth.access import UserAccess  # noqa: E402,F401

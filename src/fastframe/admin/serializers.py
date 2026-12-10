@@ -227,8 +227,12 @@ def deserialize_payload(
 
         field = model_fields[key]
 
-        # Never accept client-provided auto PKs on create
+        # Never accept client-provided auto PKs on create, and never let an
+        # update change any primary key (it would re-point every reference
+        # to the record, including session cookies and API tokens).
         if not partial and isinstance(field, (f.AutoField, f.BigAutoField)):
+            continue
+        if partial and field.primary_key:
             continue
 
         # M2M relations aren't settable through the main payload yet — use

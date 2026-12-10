@@ -48,6 +48,7 @@ def snapshot_user(user: Any) -> Any:
     """
     from fastframe.admin.serializers import get_pk_name
 
+    from .access import can_access_admin, is_superuser
     from .permissions import get_effective_permissions
 
     pk_name = get_pk_name(type(user))
@@ -56,8 +57,8 @@ def snapshot_user(user: Any) -> Any:
         username=getattr(user, "username", None),
         email=getattr(user, "email", None),
         is_active=bool(getattr(user, "is_active", True)),
-        is_superuser=bool(getattr(user, "is_superuser", False)),
-        can_access_admin=bool(getattr(user, "can_access_admin", False)),
+        is_superuser=is_superuser(user),
+        can_access_admin=can_access_admin(user),
         permissions=get_effective_permissions(user),
     )
 
@@ -85,6 +86,7 @@ def get_current_user(request: Request) -> Any | None:
     from fastframe.db.session import session_scope
 
     from . import get_user_model
+    from .access import session_version
 
     user_model = get_user_model()
     pk_name = get_pk_name(user_model)
@@ -93,7 +95,7 @@ def get_current_user(request: Request) -> Any | None:
             user = user_model.objects.get(**{pk_name: data["user_id"]})
             if not getattr(user, "is_active", True):
                 return None
-            if int(data.get("sv", 0)) != int(getattr(user, "session_version", 0)):
+            if int(data.get("sv", 0)) != session_version(user):
                 return None  # session was invalidated after this cookie was issued
             return snapshot_user(user)
     except Exception:  # noqa: BLE001 - any lookup failure => no session user
@@ -147,9 +149,7 @@ def set_session_cookie(response: Response, *, user_id: Any, session_version: int
 
     from .session import DEFAULT_MAX_AGE, create_session_token
 
-    token = create_session_token(
-        {"user_id": serialize_value(user_id), "sv": int(session_version)}
-    )
+    token = create_session_token({"user_id": serialize_value(user_id), "sv": int(session_version)})
     response.set_cookie(
         key=SESSION_COOKIE_NAME,
         value=token,

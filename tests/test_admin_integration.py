@@ -39,6 +39,9 @@ def client(admin_app):
         user = User(username="admin", email="admin@example.com", password="")
         user.set_password("s3cret-pass")
         user.can_access_admin = True
+        # Managing accounts needs auth.* permissions or superuser (auth models
+        # always enforce permissions).
+        user.is_superuser = True
         user.save()
 
     with TestClient(admin_app) as c:

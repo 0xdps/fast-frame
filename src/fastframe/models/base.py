@@ -190,13 +190,28 @@ def _install_relationship(model_class: type, field_name: str, field: Any, target
     if col is None:
         return
 
+    # ``to_field`` defaults to "id"; a target keyed on something else (e.g. a
+    # one-to-one table whose PK is ``user_id``) is referenced by its real PK.
+    to_field = field.to_field
+    target_col = target.__table__.c.get(to_field)
+    if target_col is None and to_field == "id":
+        to_field = _pk_column_name(target.__table__)
+        target_col = target.__table__.c.get(to_field)
+
+    # The FK column was created with a placeholder Integer type (the target
+    # may not have existed yet); match the referenced column's type so FKs to
+    # UUID/BigInteger keys get the right column.
+    if target_col is not None and not col.foreign_keys:
+        col.type = target_col.type
+
     if not col.foreign_keys:
         fk = SAForeignKey(
-            f"{target.__tablename__}.{field.to_field}",
+            f"{target.__tablename__}.{to_field}",
             ondelete=field.on_delete,
         )
         col.append_foreign_key(fk)
 
+    one_to_one = bool(field.primary_key or field.unique)
     rel_kwargs: dict[str, Any] = {"lazy": "select", "foreign_keys": [col]}
     if field.related_name:
         rel_kwargs["back_populates"] = field.related_name
@@ -206,6 +221,8 @@ def _install_relationship(model_class: type, field_name: str, field: Any, target
                 "foreign_keys": [col],
                 "back_populates": rel_attr_name,
             }
+            if one_to_one:
+                reverse_kwargs["uselist"] = False
             if field.on_delete == "CASCADE":
                 reverse_kwargs["cascade"] = "all, delete-orphan"
             setattr(
