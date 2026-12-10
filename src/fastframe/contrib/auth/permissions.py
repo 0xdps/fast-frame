@@ -40,7 +40,9 @@ def get_effective_permissions(user: Any) -> frozenset[str]:
     call this while the user is still attached to a session, then embed
     the result in any snapshot you hand out afterwards.
     """
-    own = set(getattr(user, "permissions", None) or [])
+    from .access import direct_permissions
+
+    own = set(direct_permissions(user))
     groups = getattr(user, "groups", None)
     if groups is not None:
         try:
@@ -60,9 +62,11 @@ def user_has_perm(user: Any, perm: str) -> bool:
     :func:`get_effective_permissions` — snapshots have no ``.groups``
     attribute, so this just reads the precomputed set back).
     """
+    from .access import is_superuser
+
     if user is None:
         return False
-    if bool(getattr(user, "is_superuser", False)):
+    if is_superuser(user):
         return True
     return perm in get_effective_permissions(user)
 

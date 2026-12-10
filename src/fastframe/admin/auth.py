@@ -96,6 +96,7 @@ def get_admin_auth_router() -> APIRouter:
     async def login(request: Request, response: Response) -> dict[str, Any]:
         """Verify credentials and set the admin session cookie."""
         from fastframe.contrib.auth import authenticate
+        from fastframe.contrib.auth.access import can_access_admin, session_version
         from fastframe.contrib.auth.dependencies import snapshot_user
         from fastframe.core.ratelimit import enforce_login_rate_limit, record_login_success
         from fastframe.db.session import session_scope
@@ -116,13 +117,13 @@ def get_admin_auth_router() -> APIRouter:
             user = authenticate(username, password)
             if user is None:
                 raise HTTPException(status_code=401, detail="Invalid username or password")
-            if not getattr(user, "can_access_admin", False):
+            if not can_access_admin(user):
                 raise HTTPException(status_code=403, detail="Admin access required")
             snapshot = snapshot_user(user)
-            session_version = user.session_version
+            current_session_version = session_version(user)
 
         record_login_success(request, username)
-        set_session_cookie(response, user_id=snapshot.id, session_version=session_version)
+        set_session_cookie(response, user_id=snapshot.id, session_version=current_session_version)
         return {"data": _user_summary(snapshot)}
 
     @router.post("/logout")

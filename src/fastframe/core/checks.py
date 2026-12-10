@@ -91,6 +91,7 @@ def run_checks(
     messages.extend(_check_duplicate_labels(registry))
     messages.extend(_check_apps_importable(registry))
     messages.extend(_check_database_url(registry))
+    messages.extend(_check_user_access_table(registry))
 
     if include_database:
         messages.extend(_check_database_connection(registry, settings_module))
@@ -122,6 +123,54 @@ def run_checks(
 
 # --- Built-in checks -------------------------------------------------------
 
+_AUTH_DEPENDENT_APPS = ("fastframe.admin", "fastframe.contrib.auth", "fastframe.api")
+
+
+def _check_user_access_table(registry: AppsRegistry) -> list[CheckMessage]:
+    """The privilege table must be owned by an installed app, or it is never migrated."""
+    if not any(registry.is_installed(name) for name in _AUTH_DEPENDENT_APPS):
+        return []
+    try:
+        from fastframe.db.init import import_app_models
+        from fastframe.migrations.ownership import table_owners
+
+        import_app_models(registry)
+        from fastframe.contrib.auth.access import ACCESS_TABLE
+
+        owned = ACCESS_TABLE in table_owners(registry)
+    except Exception as exc:  # noqa: BLE001 - report, don't crash `check`
+        return [
+            CheckMessage(
+                level=ERROR,
+                message=f"Could not load the user access table: {exc!r}",
+                id="fastframe.E006",
+                obj="settings.AUTH_USER_MODEL",
+            )
+        ]
+    if owned:
+        return []
+    from fastframe.conf import settings
+
+    user_model = str(getattr(settings, "AUTH_USER_MODEL", "auth.User"))
+    if user_model == "auth.User":
+        hint = 'Add "fastframe.contrib.auth" to INSTALLED_APPS.'
+    else:
+        app_label = user_model.split(".", 1)[0]
+        hint = (
+            f"At the bottom of {app_label}/models.py, after the user class, add: "
+            "from fastframe.contrib.auth.access import UserAccess  # noqa: E402,F401"
+        )
+    return [
+        CheckMessage(
+            level=ERROR,
+            message="The auth_user_access table (admin/superuser privileges) is not owned by any installed app, "
+            "so makemigrations will never create it.",
+            hint=hint,
+            id="fastframe.E006",
+            obj="settings.AUTH_USER_MODEL",
+        )
+    ]
+
 
 def _check_installed_apps(registry: AppsRegistry) -> list[CheckMessage]:
     if not registry.app_configs:
@@ -148,8 +197,7 @@ def _check_duplicate_labels(registry: AppsRegistry) -> list[CheckMessage]:
         CheckMessage(
             level=ERROR,
             message=(
-                f"Duplicate app label '{label}' used by {seen[label]} apps. "
-                "Set a unique `label` on each AppConfig."
+                f"Duplicate app label '{label}' used by {seen[label]} apps. Set a unique `label` on each AppConfig."
             ),
             id="fastframe.E001",
             obj="settings",
