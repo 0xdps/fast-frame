@@ -66,14 +66,11 @@ class ModelMeta(_ModelMetaBase):
         # Auto-add primary key if not present
         has_pk = any(f.primary_key for f in fields.values())
         if not has_pk and "id" not in fields:
-            # Use DEFAULT_AUTO_FIELD setting to determine PK type
-            try:
-                from fastframe.conf import settings
+            # Primary key type: configure(default_auto_field=...) or, under
+            # FastFrame, the DEFAULT_AUTO_FIELD setting.
+            from fastframe.db.config import model_option
 
-                auto_field_type = settings.DEFAULT_AUTO_FIELD
-            except (ImportError, AttributeError):
-                # Fallback if settings not available
-                auto_field_type = "AutoField"
+            auto_field_type = model_option("default_auto_field")
 
             if auto_field_type == "AutoField":
                 from fastframe.models.fields import AutoField

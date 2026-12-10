@@ -353,7 +353,7 @@ def _check_database_connection(
     from fastframe.db.engine import get_engine
 
     try:
-        engine = get_engine(settings_module)
+        engine = get_engine()
         with engine.connect():
             pass
     except Exception as exc:  # noqa: BLE001 - report, don't crash `check`
@@ -384,7 +384,7 @@ def _check_pending_migrations(
         script = ScriptDirectory.from_config(cfg)
         heads = set(script.get_heads())
 
-        engine = get_engine(settings_module)
+        engine = get_engine()
         with engine.connect() as conn:
             context = MigrationContext.configure(conn)
             current_heads = set(context.get_current_heads())

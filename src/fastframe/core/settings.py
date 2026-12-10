@@ -43,9 +43,19 @@ def _load_dotenv_once() -> None:
         load_dotenv(dotenv_path, override=False)
 
 
+_active_settings_module: str | None = None
+
+
+def set_active_settings_module(name: str | None) -> None:
+    """Remember the module ``bootstrap()`` was given, for later lookups
+    (the database configuration among them). ``None`` forgets it."""
+    global _active_settings_module
+    _active_settings_module = name
+
+
 def get_settings_module_name(explicit: str | None = None) -> str:
     _load_dotenv_once()
-    name = explicit or os.environ.get("FASTFRAME_SETTINGS_MODULE")
+    name = explicit or _active_settings_module or os.environ.get("FASTFRAME_SETTINGS_MODULE")
     if not name:
         raise SettingsError(
             "Settings module not configured. Set FASTFRAME_SETTINGS_MODULE "

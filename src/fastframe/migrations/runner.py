@@ -169,7 +169,7 @@ def showmigrations(settings_module: str | None = None) -> None:
         return
 
     try:
-        engine = get_engine(settings_module)
+        engine = get_engine()
         with engine.connect() as conn:
             context = MigrationContext.configure(conn)
             current_heads = set(context.get_current_heads())

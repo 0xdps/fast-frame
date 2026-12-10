@@ -15,6 +15,57 @@ SQLAlchemy directly — `Model.metadata`, `Model.__table__`, and a plain
 SQLAlchemy `Session` (`fastframe.db.session.get_current_session()`) are
 always available; see [design-principles.md](https://github.com/0xdps/fast-frame/blob/trunk/docs/design-principles.md).
 
+## Using the ORM without FastFrame
+
+The ORM (`fastframe.models` plus `fastframe.db`) doesn't depend on the
+rest of the framework. A script, worker or another web framework can use it
+on its own: call `configure()` once, then define models and query them.
+Nothing imports FastAPI, Starlette, Pydantic or Alembic, and no settings
+module or `.env` file is read.
+
+```python
+from fastframe.db.engine import get_engine
+from fastframe.models import Model, configure, fields, session_scope
+
+configure("sqlite:///books.db")  # or postgresql+psycopg://..., mysql+pymysql://...
+
+
+class Book(Model):
+    title = fields.CharField(max_length=200)
+    pages = fields.IntegerField(default=0)
+
+    class Meta:
+        db_table = "books"
+        ordering = ["title"]
+
+
+Model.metadata.create_all(get_engine())  # or manage the schema with Alembic
+
+with session_scope():  # commits on success, rolls back on error
+    Book.objects.create(title="Dune", pages=412)
+    long_books = list(Book.objects.filter(pages__gt=300))
+```
+
+`configure(url, *, default_auto_field="AutoField", uuid_generation="python",
+engine_options=None)`:
+
+- `url`: a SQLAlchemy database URL. Required.
+- `default_auto_field`: the primary key added to models that declare none:
+  `"AutoField"`, `"BigAutoField"` or `"UUIDField"`.
+- `uuid_generation`: `"python"` or `"database"`, for `UUIDField` values.
+- `engine_options`: passed to `sqlalchemy.create_engine` (`echo`,
+  `pool_size`, `connect_args`, ...).
+
+Calling `configure()` again replaces the configuration and disposes of the
+engine. Invalid values raise `ConfigurationError`, and so does opening a
+session before anything is configured. `default_auto_field` applies to
+models defined after the call, so configure before importing your models
+if you change it.
+
+Inside a FastFrame project you don't call `configure()`: the ORM reads
+`DATABASE_URL`, `DEFAULT_AUTO_FIELD` and `UUID_GENERATION` from settings.
+An explicit `configure()` still wins, which is handy in tests.
+
 ## Ordering and slicing
 
 `Meta.ordering` is the default order of every QuerySet. `.order_by(...)`

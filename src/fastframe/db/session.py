@@ -16,26 +16,25 @@ class SessionNotConfiguredError(RuntimeError):
     pass
 
 
-def _get_session_factory(settings_module: str | None = None) -> sessionmaker[Session]:
+def _get_session_factory() -> sessionmaker[Session]:
     global _session_factory
     if _session_factory is None:
-        _session_factory = sessionmaker(bind=get_engine(settings_module), autoflush=True)
+        _session_factory = sessionmaker(bind=get_engine(), autoflush=True)
     return _session_factory
 
 
 def get_current_session() -> Session:
     session = _session_ctx.get()
     if session is None:
-        raise SessionNotConfiguredError(
-            "No active database session. Use get_session in routes or session_scope()."
-        )
+        raise SessionNotConfiguredError("No active database session. Use get_session in routes or session_scope().")
     return session
 
 
 @contextmanager
-def session_scope(settings_module: str | None = None) -> Iterator[Session]:
-    """Open a session and bind it to the current context (shell, tests)."""
-    session = _get_session_factory(settings_module)()
+def session_scope() -> Iterator[Session]:
+    """Open a session, bind it to the current context, commit on success,
+    roll back on an exception, and close it."""
+    session = _get_session_factory()()
     token = _session_ctx.set(session)
     try:
         yield session
@@ -50,7 +49,7 @@ def session_scope(settings_module: str | None = None) -> Iterator[Session]:
 
 def get_session() -> Generator[Session, None, None]:
     """FastAPI dependency: one session per request.
-    
+
     If middleware has already bound a session, reuses it.
     Otherwise opens a new session (e.g. for standalone routers).
     """
@@ -59,7 +58,7 @@ def get_session() -> Generator[Session, None, None]:
         # Reuse middleware session; don't commit/close here
         yield existing
         return
-    
+
     # Standalone use: manage our own session
     session = _get_session_factory()()
     token = _session_ctx.set(session)
@@ -104,9 +103,9 @@ def reset_session_factory() -> None:
     _session_factory = None
 
 
-def begin_session(settings_module: str | None = None) -> tuple[Session, object]:
+def begin_session() -> tuple[Session, object]:
     """Attach a new session to the current context (used by HTTP middleware)."""
-    session = _get_session_factory(settings_module)()
+    session = _get_session_factory()()
     token = _session_ctx.set(session)
     return session, token
 

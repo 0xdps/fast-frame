@@ -42,8 +42,10 @@ src/fastframe/
 │   └── asgi.py                 # get_asgi_application(), session middleware,
 │                                # DoesNotExist/MultipleObjectsReturned handlers
 ├── db/
-│   ├── engine.py               # get_engine() from DATABASE_URL
+│   ├── config.py               # configure(), DatabaseConfig (ORM, framework-free)
+│   ├── engine.py               # get_engine() from the configured URL
 │   ├── session.py              # get_session, session_scope, begin/end_session
+│   ├── settings_provider.py    # FastFrame glue: ORM config from project settings
 │   └── init.py                 # create_tables() (dev/test convenience)
 ├── models/
 │   ├── base.py                  # Model (DeclarativeBase) with `objects`, save/delete

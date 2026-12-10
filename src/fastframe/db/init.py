@@ -17,5 +17,5 @@ def import_app_models(registry: AppsRegistry) -> None:
 
 def create_tables(settings_module: str | None, registry: AppsRegistry) -> None:
     import_app_models(registry)
-    engine = get_engine(settings_module)
+    engine = get_engine()
     Model.metadata.create_all(bind=engine)

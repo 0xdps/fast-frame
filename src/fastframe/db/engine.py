@@ -5,22 +5,28 @@ from typing import Any
 from sqlalchemy import Engine, create_engine, event
 from sqlalchemy.pool import StaticPool
 
-from fastframe.core.settings import load_settings
+from fastframe.db.config import get_config
 
 _engine: Engine | None = None
 
 
-def get_engine(settings_module: str | None = None) -> Engine:
+def get_engine() -> Engine:
+    """The process-wide engine for the configured database, created on first use.
+
+    Raises:
+        fastframe.db.config.ConfigurationError: No database configured.
+    """
     global _engine
     if _engine is None:
-        settings = load_settings(settings_module)
-        url = getattr(settings, "DATABASE_URL", "sqlite:///./db.sqlite3")
-        connect_args: dict[str, object] = {}
-        engine_kwargs: dict[str, object] = {}
+        config = get_config()
+        url = str(config.url)
+        engine_kwargs: dict[str, Any] = dict(config.engine_options)
+        connect_args: dict[str, Any] = dict(engine_kwargs.pop("connect_args", {}) or {})
         if url.startswith("sqlite"):
-            connect_args["check_same_thread"] = False
+            # Requests run in a threadpool; one connection may serve several threads.
+            connect_args.setdefault("check_same_thread", False)
         if url.endswith(":memory:"):
-            engine_kwargs["poolclass"] = StaticPool
+            engine_kwargs.setdefault("poolclass", StaticPool)
         _engine = create_engine(url, connect_args=connect_args, **engine_kwargs)
         if url.startswith("sqlite"):
             event.listen(_engine, "connect", _enable_sqlite_foreign_keys)

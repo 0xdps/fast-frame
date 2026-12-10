@@ -448,9 +448,9 @@ class UUIDField(Field):
                        "database" for database-side generation (requires DB support)
             **kwargs: Additional field options
         """
-        from fastframe.conf import settings
+        from fastframe.db.config import model_option
 
-        self.generation = generation or getattr(settings, "UUID_GENERATION", "python")
+        self.generation = generation or model_option("uuid_generation")
 
         if self.generation not in ("python", "database"):
             raise ValueError(f"UUID generation must be 'python' or 'database', got {self.generation}")
