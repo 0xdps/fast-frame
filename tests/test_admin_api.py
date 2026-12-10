@@ -57,7 +57,7 @@ class ApiAuthorAdmin(ModelAdmin):
 class ApiBookAdmin(ModelAdmin):
     list_display = ["title", "status", "pages"]
     search_fields = ["title", "author__name"]
-    list_filter = ["status", "pages", "published_on"]
+    list_filter = ["status", "pages", "published_on", "is_active"]
 
 
 test_site = AdminSite(name="test-api")

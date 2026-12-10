@@ -219,6 +219,25 @@ def _path_expr(model_class: type, parts: list[str], lookup: str, value: Any) -> 
     return _apply_lookup(attr, lookup, value)
 
 
+_LIKE_ESCAPE = "/"
+
+#: Pattern lookups -> the SQLAlchemy operator that implements them.
+_PATTERN_LOOKUPS = {
+    "contains": "contains",
+    "icontains": "icontains",
+    "startswith": "startswith",
+    "istartswith": "istartswith",
+    "endswith": "endswith",
+    "iendswith": "iendswith",
+}
+
+
+def _escape_like(value: str) -> str:
+    """Escape LIKE wildcards so ``value`` matches literally (escape char ``/``)."""
+    escaped = value.replace(_LIKE_ESCAPE, _LIKE_ESCAPE * 2)
+    return escaped.replace("%", _LIKE_ESCAPE + "%").replace("_", _LIKE_ESCAPE + "_")
+
+
 def _apply_lookup(column: ColumnElement[Any], lookup: str, value: Any) -> ColumnElement[bool]:
     """Apply a field lookup to a column.
 
@@ -235,11 +254,15 @@ def _apply_lookup(column: ColumnElement[Any], lookup: str, value: Any) -> Column
     if lookup == "exact":
         return column == value
     elif lookup == "iexact":
+        if isinstance(value, str):
+            return column.ilike(_escape_like(value), escape=_LIKE_ESCAPE)
         return column.ilike(value)
-    elif lookup == "contains":
-        return column.contains(value)
-    elif lookup == "icontains":
-        return column.ilike(f"%{value}%")
+    elif lookup in _PATTERN_LOOKUPS:
+        # ``%`` and ``_`` in the value match themselves, as in Django: a
+        # search for "50%" must not mean "starts with 50". Non-string values
+        # (rare) are passed through unescaped.
+        operator = getattr(column, _PATTERN_LOOKUPS[lookup])
+        return operator(value, autoescape=isinstance(value, str))
     elif lookup == "gt":
         return column > value
     elif lookup == "gte":
@@ -252,14 +275,6 @@ def _apply_lookup(column: ColumnElement[Any], lookup: str, value: Any) -> Column
         return column.in_(value)
     elif lookup == "isnull":
         return column.is_(None) if value else column.isnot(None)
-    elif lookup == "startswith":
-        return column.like(f"{value}%")
-    elif lookup == "istartswith":
-        return column.ilike(f"{value}%")
-    elif lookup == "endswith":
-        return column.like(f"%{value}")
-    elif lookup == "iendswith":
-        return column.ilike(f"%{value}")
     else:
         raise ValueError(f"Unknown lookup: {lookup}")
 

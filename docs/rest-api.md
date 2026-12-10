@@ -96,6 +96,13 @@ DELETE /api/v1/{resource}?ids=a&ids=b
 GET    /api/v1/{resource}/choices/{field}
 ```
 
+List filters are an allow-list: `list_filter` and `filter_fields` names on
+the model's `ModelAdmin`, plain field names only (see
+[admin-setup.md](admin-setup.md#modeladmin-options)). `GET
+/api/v1/post?author__name=x` or `?title__startswith=x` returns `400`.
+`/choices/{field}` needs add or change permission on the resource, since it
+serves create/edit forms.
+
 `/schema` is descriptor-only (models + field metadata, no row counts);
 `/counts` returns `{"counts": {"<resource>": N, ...}}` for every registered
 model in a single combined query.
