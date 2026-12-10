@@ -15,6 +15,7 @@ Works on its own; FastFrame is not required::
 """
 
 from fastframe_orm import fields
+from fastframe_orm.aggregates import Avg, Count, Max, Min, Sum
 from fastframe_orm.base import Model
 from fastframe_orm.config import ConfigurationError, DatabaseConfig, configure
 from fastframe_orm.engine import get_engine
@@ -25,6 +26,11 @@ from fastframe_orm.query import F, Q
 from fastframe_orm.session import atomic, get_current_session, session_scope
 
 __all__ = [
+    "Avg",
+    "Count",
+    "Max",
+    "Min",
+    "Sum",
     "ConfigurationError",
     "DatabaseConfig",
     "DoesNotExist",

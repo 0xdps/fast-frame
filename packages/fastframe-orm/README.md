@@ -87,12 +87,16 @@ Instances expire when their session commits. Read what you need inside the
   `choices`.
 - **`Meta` options:** `db_table`, `ordering`, `indexes`, `unique_together`.
 - **QuerySets:** `filter`, `exclude`, `get`, `order_by`, slicing (as SQL
-  `LIMIT`/`OFFSET`), and `count`/`exists`/`first`. Also field lookups
+  `LIMIT`/`OFFSET`), and `count`/`exists`/`first`/`last`. Also field lookups
   (`__gt`, `__in`, `__icontains`, ...) and filtering across relationships.
 - **Expressions:** `Q` objects for AND/OR/NOT, and `F` expressions for
   column comparisons and atomic increments.
 - **Loading related rows:** `select_related` and `prefetch_related`.
 - **Partial loading:** `values`, `values_list`, `only` and `defer`.
+- **Aggregation:** `aggregate()` and `annotate()` with `Count`, `Sum`, `Avg`,
+  `Min` and `Max` (`Author.objects.annotate(n=Count("books"))`).
+- **More helpers:** `distinct`, `none`, `in_bulk`, `latest`/`earliest`,
+  `last`, `reverse` and `iterator`.
 - **Bulk operations:** `bulk_create`, `bulk_update`, queryset `update` and
   `delete`, `get_or_create` and `update_or_create`.
 

@@ -9,11 +9,13 @@ avoiding N+1, bulk writes, atomic increments) well enough that most code
 never needs to drop to raw SQLAlchemy — without adding real query
 composition.
 
-**Deliberately not here, and not planned:** `annotate()`, subquery
-expression composition, and window functions. If you need those, use
-SQLAlchemy directly — `Model.metadata`, `Model.__table__`, and a plain
-SQLAlchemy `Session` (`fastframe.db.get_current_session()`) are
-always available; see [design-principles.md](https://github.com/0xdps/fast-frame/blob/trunk/docs/design-principles.md).
+**Deliberately not here:** window functions, general subquery
+composition, and `annotate()` across more than one relationship or with
+`GROUP BY`. If you need those, use SQLAlchemy directly — `Model.metadata`,
+`Model.__table__`, and a plain SQLAlchemy `Session`
+(`fastframe.db.get_current_session()`) are always available. What belongs
+in the manager is decided by
+[ADR 0015](https://github.com/0xdps/fast-frame/blob/trunk/docs/adr/0015-standalone-orm-and-wider-query-surface.md).
 
 ## Using the ORM without FastFrame
 
@@ -220,6 +222,67 @@ Post.objects.filter(author_id=1).update(views=F("views") + 1)
 
 See [`QuerySet.update()`](#bulk-update-and-delete-queryset-level) below — same
 atomicity, applied to every matching row in one statement instead of one.
+
+## `aggregate()` — totals over the matching rows
+
+```python
+from fastframe.models import Avg, Count, Max, Q, Sum
+
+Book.objects.filter(published=True).aggregate(
+    n=Count(),
+    pages=Sum("pages"),
+    longest=Max("pages"),
+    writers=Count("writer_id", distinct=True),
+    long_books=Count(filter=Q(pages__gt=300)),
+)
+# {"n": 12, "pages": 3738, "longest": 912, "writers": 5, "long_books": 4}
+```
+
+One query. Honors filters and slicing (`qs.order_by("-pages")[:10].aggregate(...)`
+sums the ten longest). With no rows, `Count` is 0 and the others are
+`None`. Fields are the model's own columns. To aggregate related rows per
+object, use `annotate()`.
+
+## `annotate()` — a computed value on each object
+
+```python
+authors = Author.objects.annotate(
+    book_count=Count("books"),  # related rows (reverse FK or many-to-many)
+    longest=Max("books__pages"),  # a column on them
+    recent=Count("books", filter=Q(year__gte=2020)),
+)
+for author in authors.filter(book_count__gt=2).order_by("-book_count"):
+    print(author.name, author.book_count, author.longest)
+
+Order.objects.annotate(total=F("price") * F("quantity")).filter(total__gte=100)
+```
+
+- Annotations become attributes on each object.
+- Annotations work in keyword `filter()`/`exclude()` lookups, `order_by()`,
+  `values()`/`values_list()`, slicing, `count()`, and queryset
+  `update()`/`delete()`. They don't work inside `Q()` objects.
+- Each aggregate is a correlated subquery (no `GROUP BY`), so rows aren't
+  duplicated.
+- `Count(...)` is 0 when there are no related rows; the others are `None`.
+- One relationship hop only: `Count("books")` and `Max("books__pages")` work,
+  `Count("books__tags")` doesn't.
+
+## Other QuerySet helpers
+
+```python
+Post.objects.filter(published=True).latest("published_at")  # or Meta.get_latest_by
+Post.objects.earliest("published_at")  # DoesNotExist when nothing matches
+Post.objects.order_by("title").last()  # first()/last(): unordered -> by primary key
+Post.objects.order_by("-score").reverse()  # flip the ordering
+Post.objects.in_bulk([1, 2, 3])  # {1: <Post 1>, 2: <Post 2>, ...}
+User.objects.in_bulk(["ana"], field_name="username")  # any unique field
+Post.objects.none()  # matches nothing; chaining keeps it empty
+for post in Post.objects.iterator(chunk_size=1000):  # stream, no result cache
+    ...
+```
+
+`distinct()` adds `SELECT DISTINCT`. Use it on the QuerySet before
+`values()`/`values_list()`: `Post.objects.order_by().distinct().values_list("author_id", flat=True)`.
 
 ## Avoiding N+1: `select_related()` / `prefetch_related()`
 
