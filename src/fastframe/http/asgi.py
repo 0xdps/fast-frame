@@ -189,7 +189,10 @@ def _add_session_middleware(app: FastAPI, settings_module: str | None) -> None:
         session, token = begin_session(settings_module)
         try:
             response = await call_next(request)
-            end_session(session, token, commit=True)
+            # HTTPException and registered exception handlers turn errors
+            # into responses *inside* call_next, so an error shows up here
+            # as a status code, not an exception: only commit on success.
+            end_session(session, token, commit=response.status_code < 400)
             return response
         except Exception:
             end_session(session, token, commit=False)

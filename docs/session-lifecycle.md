@@ -26,7 +26,7 @@ Synchronous SQLAlchemy session per request — the only supported mode in v0.1/v
 
 1. `db_session_middleware` (installed by `get_asgi_application()`) opens a session at request start via `begin_session()`.
 2. Route handlers and `Model.objects.*` use that session via `get_current_session()` / `Depends(get_session)`.
-3. **On success: commit.** On any exception: rollback. Always closed after the response, regardless of outcome.
+3. **Commit only when the response status is below 400.** An `HTTPException`, an exception turned into a response by a registered handler, a returned `4xx`/`5xx` response, or an unhandled exception all roll back. Always closed after the response, regardless of outcome. To keep a write despite an error response (say, recording a failed attempt), do it in its own `session_scope()`.
 
 ## Background jobs
 
@@ -74,7 +74,7 @@ session.execute(stmt).scalars().all()
 | Decision | Outcome |
 | --- | --- |
 | Sync vs async v0.1/v0.2 | Sync-only |
-| Commit policy in requests | Commit on success, rollback on exception |
+| Commit policy in requests | Commit on status < 400; roll back on error statuses and exceptions |
 | Commit policy in shell | Commit on clean exit, rollback on Ctrl-C/exception |
 | Session registry | `ContextVar` (`get_current_session()`) |
 | Test isolation | Per test function; fresh DB, not just fresh session |

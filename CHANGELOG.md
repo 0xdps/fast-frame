@@ -108,6 +108,12 @@ feature bumps the minor version.
 
 ### Fixed
 
+- The per-request database transaction rolls back when the response is an
+  error (status 400 or above). It committed unless an exception escaped
+  the app, but `HTTPException` and registered exception handlers turn
+  errors into responses first, so a handler that wrote and then raised
+  `HTTPException(400)` kept its partial writes.
+
 - `makemigrations` now covers every table an installed app owns. It only
   looked at models in `{app}.models` and skipped many-to-many join tables,
   so a migrated database had no `admin_audit_log` (every admin or REST
