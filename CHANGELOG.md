@@ -107,6 +107,16 @@ feature bumps the minor version.
 - Generic updates can no longer change a record's primary key.
 
 ### Added
+- **`aggregate()` and `annotate()`** with `Count`, `Sum`, `Avg`, `Min` and
+  `Max` (`distinct=`, `filter=Q(...)`). `annotate()` aggregates one
+  relationship (`Count("books")`, `Max("books__pages")`) or takes an `F()`
+  expression. Annotations work in filters, ordering, slicing and `values()`.
+- **More QuerySet methods:** `distinct()`, `none()`, `in_bulk()`,
+  `latest()`/`earliest()` (with `Meta.get_latest_by`), `last()`, `reverse()`
+  and `iterator()`. `first()` on an unordered QuerySet now orders by primary
+  key, like `last()`.
+- **ADR 0015 supersedes ADR 0003.** It records the standalone ORM and the
+  wider manager surface.
 - **The ORM is its own distribution, `fastframe-orm`** (import `fastframe_orm`),
   in `packages/fastframe-orm/`. It depends only on SQLAlchemy (plus
   `uuid-utils` before Python 3.14) and never imports `fastframe`.

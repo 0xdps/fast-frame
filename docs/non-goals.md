@@ -17,7 +17,7 @@ Explicit boundaries help keep FastFrame coherent. They still hold. Some rows in 
 
 - The thin manager is **convenience on SQLAlchemy**, not a hidden query language.
 - No promise to support every Django ORM feature via `objects.*`.
-- Eager loading of declared relations (`select_related()`, `prefetch_related()`) is in the thin layer. Locking, window functions, `annotate()`, and subquery composition stay SQLAlchemy. A new ORM method past the list in [ADR 0003](adr/0003-thin-orm-with-sqlalchemy-escape-hatch.md) needs a superseding ADR, not a feature-page edit.
+- Eager loading, `aggregate()`/`annotate()` over one relationship, and the other methods listed in [ADR 0015](adr/0015-standalone-orm-and-wider-query-surface.md) are in the manager. Window functions, general subquery composition and multi-hop or `GROUP BY` annotations stay SQLAlchemy. A new ORM method past ADR 0015's lists needs an ADR, not a feature-page edit.
 
 ## Not hiding SQLAlchemy forever
 

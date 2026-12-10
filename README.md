@@ -46,7 +46,7 @@ The ORM stays a thin layer over SQLAlchemy, but covers the day-to-day 90%
 of CRUD workflows: `Q()`/`F()` and Django-style field lookups,
 `select_related()`/`prefetch_related()` eager loading, bulk
 create/update/delete, `get_or_create()`/`update_or_create()`,
-`values()`/`values_list()`, `only()`/`defer()`, and an `atomic()`
+`values()`/`values_list()`, `only()`/`defer()`, `aggregate()`/`annotate()`, and an `atomic()`
 transaction helper — see [docs/orm-features.md](docs/orm-features.md).
 It is also its own package, [`fastframe-orm`](packages/fastframe-orm/README.md),
 which needs only SQLAlchemy: use it in scripts or other frameworks without
@@ -68,7 +68,7 @@ the current product.
 | FastFrame provides | FastFrame does not (initially) |
 | --- | --- |
 | `manage.py`-style project workflow | Django-style views or URL dispatch |
-| Apps, settings, and extension hooks | A full query-algebra ORM (no `annotate()`, no subquery/window functions) |
+| Apps, settings, and extension hooks | A full query-algebra ORM (no window functions or general subquery composition) |
 | Rich-enough model helpers: `filter`/`Q`/`F`, eager loading, bulk ops, `values()`, `atomic()`, … (see [docs/orm-features.md](docs/orm-features.md)) | Hiding SQLAlchemy for complex queries — it's always one import away |
 | Migrations (Alembic, convention-driven) | Jinja templates, app static files, email, object storage, `FileField` |
 | Shell, runserver, test integration | Replacing FastAPI routing or Pydantic |

@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted
+Superseded by [ADR 0015](0015-standalone-orm-and-wider-query-surface.md).
 
 ## Context
 

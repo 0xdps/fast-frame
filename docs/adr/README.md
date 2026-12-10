@@ -14,7 +14,7 @@ We use ADRs to capture significant technical decisions: context, decision, and c
 | --- | --- | --- |
 | [0001](0001-record-architecture-decisions.md) | Record architecture decisions | Accepted |
 | [0002](0002-fastapi-as-http-layer.md) | FastAPI as the HTTP layer | Accepted |
-| [0003](0003-thin-orm-with-sqlalchemy-escape-hatch.md) | Thin ORM with SQLAlchemy escape hatch | Accepted |
+| [0003](0003-thin-orm-with-sqlalchemy-escape-hatch.md) | Thin ORM with SQLAlchemy escape hatch | Superseded by 0015 |
 | [0004](0004-dual-cli-fastframe-and-manage-py.md) | Dual CLI: fastframe and manage.py | Accepted |
 | [0005](0005-extensibility-via-installed-apps.md) | Extensibility via installed apps | Accepted |
 | [0006](0006-sync-sqlalchemy-for-v0-1.md) | Sync SQLAlchemy for v0.1 | Accepted |
@@ -26,5 +26,6 @@ We use ADRs to capture significant technical decisions: context, decision, and c
 | [0012](0012-background-jobs.md) | Background jobs; no email or storage batteries | Accepted. Implemented |
 | [0013](0013-caching.md) | Caching | Proposed. Not implemented |
 | [0014](0014-admin-configuration.md) | Admin configuration | Accepted. List slice implemented; fieldsets, actions, and inlines are not |
+| [0015](0015-standalone-orm-and-wider-query-surface.md) | Standalone ORM package and a wider query surface | Accepted. Package split and query features implemented; locking, hooks, sessions are not |
 
 When superseding an ADR, link the old and new records and update this index.

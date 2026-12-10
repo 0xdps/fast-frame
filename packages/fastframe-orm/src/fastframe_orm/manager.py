@@ -1,14 +1,21 @@
 from __future__ import annotations
 
-from typing import Any, Generic, TypeVar
+from collections.abc import Iterable, Iterator
+from typing import TYPE_CHECKING, Any, Generic, TypeVar
 
-from sqlalchemy import func, select
+from sqlalchemy import false, func, select
 from sqlalchemy.sql import Select
 
 from fastframe_orm.exceptions import DoesNotExist, MultipleObjectsReturned
 from fastframe_orm.session import get_current_session
 
+if TYPE_CHECKING:
+    from sqlalchemy.sql.elements import ColumnElement
+
 T = TypeVar("T")
+
+#: Rows per query for in_bulk(), under every backend's bound-parameter limit.
+IN_BULK_BATCH = 900
 
 
 def _chained_load_option(model_class: type, path: str, loader: Any) -> Any:
@@ -29,16 +36,41 @@ def _chained_load_option(model_class: type, path: str, loader: Any) -> Any:
     return option
 
 
-def _order_clauses(model_class: type, fields: tuple[str, ...] | list[str]) -> list[Any]:
-    """``["-created_at", "id"]`` -> ``[Model.created_at.desc(), Model.id]``."""
+def _pk_attr(model_class: type) -> Any:
+    """The mapped attribute of the model's (single-column) primary key."""
+    from sqlalchemy import inspect as sa_inspect
+
+    mapper = sa_inspect(model_class)
+    pk_cols = mapper.primary_key
+    if len(pk_cols) != 1:
+        raise ValueError(f"{model_class.__name__} has a composite primary key; name the fields instead of 'pk'.")
+    return getattr(model_class, mapper.get_property_by_column(pk_cols[0]).key)
+
+
+def _order_clauses(
+    model_class: type, fields: tuple[str, ...] | list[str], annotations: dict[str, Any] | None = None
+) -> list[Any]:
+    """``["-created_at", "id"]`` -> ``[Model.created_at.desc(), Model.id]``.
+
+    ``"pk"`` means the primary key; annotation names order by the annotation.
+    """
     clauses = []
     for field in fields:
         name = field[1:] if field.startswith("-") else field
-        column = getattr(model_class, name, None)
+        if annotations and name in annotations:
+            column = annotations[name]
+        elif name == "pk":
+            column = _pk_attr(model_class)
+        else:
+            column = getattr(model_class, name, None)
         if column is None:
             raise AttributeError(f"{model_class.__name__} has no field {name!r} to order by")
         clauses.append(column.desc() if field.startswith("-") else column)
     return clauses
+
+
+def _reverse_field(field: str) -> str:
+    return field[1:] if field.startswith("-") else f"-{field}"
 
 
 class QuerySet(Generic[T]):
@@ -48,14 +80,25 @@ class QuerySet(Generic[T]):
     :meth:`order_by` replaces it.
     """
 
-    def __init__(self, model_class: type[T], stmt: Select[tuple[T]] | None = None) -> None:
+    def __init__(
+        self,
+        model_class: type[T],
+        stmt: Select[tuple[T]] | None = None,
+        *,
+        annotations: dict[str, ColumnElement[Any]] | None = None,
+        ordering: tuple[str, ...] | None = None,
+    ) -> None:
         self.model_class = model_class
         if stmt is None:
             stmt = select(model_class)
-            ordering = (getattr(model_class, "_meta", None) or {}).get("ordering") or []
+            ordering = tuple((getattr(model_class, "_meta", None) or {}).get("ordering") or ())
             if ordering:
                 stmt = stmt.order_by(*_order_clauses(model_class, ordering))
         self._stmt = stmt
+        #: name -> SQL expression, added to the SELECT by annotate().
+        self._annotations: dict[str, ColumnElement[Any]] = dict(annotations or {})
+        #: The current ordering as field names, so reverse()/last() can flip it.
+        self._ordering: tuple[str, ...] = ordering or ()
         self._result_cache: list[T] | None = None
 
     @property
@@ -64,13 +107,39 @@ class QuerySet(Generic[T]):
 
     def _clone(self) -> QuerySet[T]:
         """Create a copy of this queryset with the same statement."""
-        return QuerySet(self.model_class, self._stmt)
+        return QuerySet(self.model_class, self._stmt, annotations=self._annotations, ordering=self._ordering)
+
+    def _objects(self, rows: Iterable[Any]) -> Iterator[T]:
+        """Model instances from result rows, with annotation values set on them."""
+        names = list(self._annotations)
+        for row in rows:
+            obj = row[0]
+            for name, value in zip(names, row[1:], strict=True):
+                setattr(obj, name, value)
+            yield obj
+
+    def _execute(self, stmt: Any) -> list[T]:
+        if not self._annotations:
+            return list(self.session.scalars(stmt).all())
+        return list(self._objects(self.session.execute(stmt).all()))
 
     def _fetch_all(self) -> list[T]:
         """Execute query and cache results."""
         if self._result_cache is None:
-            self._result_cache = list(self.session.scalars(self._stmt).all())
+            self._result_cache = self._execute(self._stmt)
         return self._result_cache
+
+    def _condition(self, key: str, value: Any) -> Any:
+        """A ``field__lookup=value`` condition; the field may be an annotation."""
+        from fastframe_orm.query import _LOOKUPS, _apply_lookup, lookup_expr, resolve_value
+
+        value = resolve_value(value, self.model_class)
+        name, _, lookup = key.partition("__")
+        if name in self._annotations:
+            if lookup and lookup not in _LOOKUPS:
+                raise ValueError(f"Unknown lookup {lookup!r} on annotation {name!r}")
+            return _apply_lookup(self._annotations[name], lookup or "exact", value)
+        return lookup_expr(self.model_class, key, value)
 
     def filter(self, *args: Any, **kwargs: Any) -> QuerySet[T]:
         """Filter by field conditions. Returns a new QuerySet for chaining.
@@ -90,7 +159,7 @@ class QuerySet(Generic[T]):
             - isnull: field is NULL
             - startswith, istartswith, endswith, iendswith: string matching
         """
-        from fastframe_orm.query import Q, lookup_expr, resolve_value
+        from fastframe_orm.query import Q
 
         clone = self._clone()
 
@@ -100,7 +169,7 @@ class QuerySet(Generic[T]):
                 clone._stmt = clone._stmt.where(q_obj.to_sqlalchemy(self.model_class))
 
         for key, value in kwargs.items():
-            clone._stmt = clone._stmt.where(lookup_expr(self.model_class, key, resolve_value(value, self.model_class)))
+            clone._stmt = clone._stmt.where(self._condition(key, value))
 
         return clone
 
@@ -116,14 +185,12 @@ class QuerySet(Generic[T]):
         """
         from sqlalchemy import and_, not_
 
-        from fastframe_orm.query import Q, lookup_expr, resolve_value
+        from fastframe_orm.query import Q
 
         clone = self._clone()
 
         conditions: list[Any] = [q_obj.to_sqlalchemy(self.model_class) for q_obj in args if isinstance(q_obj, Q)]
-        conditions.extend(
-            lookup_expr(self.model_class, key, resolve_value(value, self.model_class)) for key, value in kwargs.items()
-        )
+        conditions.extend(self._condition(key, value) for key, value in kwargs.items())
 
         if conditions:
             combined = and_(*conditions) if len(conditions) > 1 else conditions[0]
@@ -139,9 +206,88 @@ class QuerySet(Generic[T]):
         """
         clone = self._clone()
         clone._stmt = clone._stmt.order_by(None)
+        clone._ordering = tuple(fields)
         if fields:
-            clone._stmt = clone._stmt.order_by(*_order_clauses(self.model_class, fields))
+            clone._stmt = clone._stmt.order_by(*_order_clauses(self.model_class, fields, self._annotations))
         return clone
+
+    def reverse(self) -> QuerySet[T]:
+        """Flip the current ordering. An unordered QuerySet stays unordered."""
+        if not self._ordering:
+            return self._clone()
+        return self.order_by(*(_reverse_field(field) for field in self._ordering))
+
+    def distinct(self) -> QuerySet[T]:
+        """Drop duplicate rows (``SELECT DISTINCT``)."""
+        clone = self._clone()
+        clone._stmt = clone._stmt.distinct()
+        return clone
+
+    def none(self) -> QuerySet[T]:
+        """A QuerySet that matches nothing. Chaining keeps it empty."""
+        clone = self._clone()
+        clone._stmt = clone._stmt.where(false())
+        return clone
+
+    def annotate(self, **annotations: Any) -> QuerySet[T]:
+        """Add a computed value to each object, as an attribute.
+
+        Values are aggregates over a relationship, or ``F()`` expressions on
+        the object's own columns::
+
+            authors = Author.objects.annotate(
+                book_count=Count("books"),
+                longest=Max("books__pages"),
+                recent=Count("books", filter=Q(year__gte=2020)),
+            )
+            authors.filter(book_count__gt=2).order_by("-book_count")
+            Book.objects.annotate(total=F("price") * F("quantity"))
+
+        Annotations work in ``filter()``/``exclude()`` keyword lookups,
+        ``order_by()``, ``values()`` and ``values_list()``. Each aggregate is a
+        correlated subquery, so there is no ``GROUP BY`` and results aren't
+        duplicated.
+        """
+        from fastframe_orm.aggregates import Aggregate
+        from fastframe_orm.query import F, FExpression
+
+        clone = self._clone()
+        for name, value in annotations.items():
+            if name in clone._annotations or hasattr(self.model_class, name):
+                raise ValueError(f"annotate() name {name!r} clashes with an existing field or annotation.")
+            if isinstance(value, Aggregate):
+                expr = value.resolve_related(self.model_class)
+            elif isinstance(value, (F, FExpression)):
+                expr = value.resolve(self.model_class)
+            else:
+                raise TypeError(f"annotate({name}=...) takes an aggregate such as Count('books') or an F() expression.")
+            clone._annotations[name] = expr
+            clone._stmt = clone._stmt.add_columns(expr.label(name))
+        return clone
+
+    def aggregate(self, **aggregates: Any) -> dict[str, Any]:
+        """Summarize the matching rows in one query, as a dict::
+
+            Book.objects.filter(published=True).aggregate(
+                n=Count(), pages=Sum("pages"), longest=Max("pages")
+            )
+            # {"n": 12, "pages": 3738, "longest": 912}
+
+        Honors filters and slicing. With no rows, ``Count`` gives 0 and the
+        other aggregates give ``None``.
+        """
+        from fastframe_orm.aggregates import Aggregate
+
+        if not aggregates:
+            raise TypeError("aggregate() needs at least one aggregate, e.g. aggregate(n=Count()).")
+        columns = []
+        for name, agg in aggregates.items():
+            if not isinstance(agg, Aggregate):
+                raise TypeError(f"aggregate({name}=...) takes an aggregate such as Count() or Sum('field').")
+            columns.append(agg.resolve(self.model_class).label(name))
+        stmt = self._restrict_to_matches(select(*columns).select_from(self.model_class))
+        row = self.session.execute(stmt).one()
+        return dict(row._mapping)  # pylint: disable=protected-access
 
     def select_related(self, *fields: str) -> QuerySet[T]:
         """Eager-load related objects via a SQL JOIN (one query total).
@@ -339,9 +485,79 @@ class QuerySet(Generic[T]):
         return matches[0]
 
     def first(self) -> T | None:
-        """Return the first result or None."""
-        result = self.session.scalars(self._stmt.limit(1)).first()
+        """The first object, or ``None``. Unordered querysets are ordered by primary key."""
+        qs = self if self._ordering else self.order_by("pk")
+        rows = qs._execute(qs._stmt.limit(1))
+        return rows[0] if rows else None
+
+    def last(self) -> T | None:
+        """The last object, or ``None``. Unordered querysets are ordered by primary key."""
+        qs = self.reverse() if self._ordering else self.order_by("-pk")
+        rows = qs._execute(qs._stmt.limit(1))
+        return rows[0] if rows else None
+
+    def latest(self, *fields: str) -> T:
+        """The object that sorts last by ``fields``, or by ``Meta.get_latest_by``.
+
+        Raises ``DoesNotExist`` when nothing matches. Example:
+        ``Post.objects.latest("published_at")``.
+        """
+        return self._extreme(fields, reverse=True)
+
+    def earliest(self, *fields: str) -> T:
+        """The object that sorts first by ``fields``, or by ``Meta.get_latest_by``."""
+        return self._extreme(fields, reverse=False)
+
+    def _extreme(self, fields: tuple[str, ...], *, reverse: bool) -> T:
+        if not fields:
+            configured = (getattr(self.model_class, "_meta", None) or {}).get("get_latest_by")
+            if not configured:
+                raise ValueError(f"Pass field names, or set Meta.get_latest_by on {self.model_class.__name__}.")
+            fields = (configured,) if isinstance(configured, str) else tuple(configured)
+        order = [_reverse_field(field) for field in fields] if reverse else list(fields)
+        obj = self.order_by(*order).first()
+        if obj is None:
+            raise DoesNotExist(f"{self.model_class.__name__} matching query does not exist.")
+        return obj
+
+    def in_bulk(self, id_list: Iterable[Any] | None = None, *, field_name: str = "pk") -> dict[Any, T]:
+        """Objects keyed by ``field_name`` (a unique field, the primary key by default).
+
+        ``id_list`` restricts the result to those values; leave it out for
+        every matching object. Large lists are fetched in batches.
+        """
+        column = _pk_attr(self.model_class) if field_name == "pk" else getattr(self.model_class, field_name, None)
+        if column is None:
+            raise AttributeError(f"{self.model_class.__name__} has no field {field_name!r}")
+        if field_name != "pk":
+            field = (getattr(self.model_class, "_meta", None) or {}).get("fields", {}).get(field_name)
+            if not (getattr(field, "unique", False) or getattr(field, "primary_key", False)):
+                raise ValueError(f"in_bulk() needs a unique field; {field_name!r} isn't.")
+        key = column.key
+        if id_list is None:
+            return {getattr(obj, key): obj for obj in self}
+        values = list(dict.fromkeys(id_list))
+        result: dict[Any, T] = {}
+        for start in range(0, len(values), IN_BULK_BATCH):
+            batch = values[start : start + IN_BULK_BATCH]
+            for obj in self._execute(self._stmt.where(column.in_(batch))):
+                result[getattr(obj, key)] = obj
         return result
+
+    def iterator(self, chunk_size: int = 2000) -> Iterator[T]:
+        """Stream results ``chunk_size`` rows at a time, without caching them.
+
+        For large result sets: memory stays flat because rows are fetched
+        as you iterate. ``select_related()`` of collections isn't supported
+        here (use ``prefetch_related()``).
+        """
+        if chunk_size < 1:
+            raise ValueError("chunk_size must be at least 1.")
+        stmt = self._stmt.execution_options(yield_per=chunk_size)
+        if not self._annotations:
+            yield from self.session.scalars(stmt)
+        else:
+            yield from self._objects(self.session.execute(stmt))
 
     def exists(self) -> bool:
         """Return True if the query matches any rows."""
@@ -388,7 +604,7 @@ class QuerySet(Generic[T]):
             return self._fetch_all()[key]
 
         if isinstance(key, int):
-            rows = list(self.session.scalars(self._stmt.offset(key).limit(1)).all())
+            rows = self._execute(self._stmt.offset(key).limit(1))
             if not rows:
                 raise IndexError("QuerySet index out of range")
             return rows[0]
@@ -423,9 +639,10 @@ class ValuesQuerySet:
 
     def _columns_and_names(self) -> tuple[list[Any], list[str]]:
         model_class = self._queryset.model_class
+        annotations = self._queryset._annotations  # pylint: disable=protected-access
         if self._fields:
             names = list(self._fields)
-            columns = [getattr(model_class, name) for name in names]
+            columns = [annotations[name] if name in annotations else getattr(model_class, name) for name in names]
         else:
             columns = list(model_class.__table__.columns)
             names = [col.name for col in columns]
@@ -434,7 +651,8 @@ class ValuesQuerySet:
     def _fetch_all(self) -> list[Any]:
         if self._result_cache is None:
             columns, names = self._columns_and_names()
-            stmt = self._queryset._stmt.with_only_columns(*columns)
+            # Keep the model's table in FROM even when only annotations are selected.
+            stmt = self._queryset._stmt.with_only_columns(*columns, maintain_column_froms=True)
             rows = self._queryset.session.execute(stmt).all()
             if self._as_tuple:
                 if self._flat:
@@ -505,6 +723,42 @@ class Manager(Generic[T]):
     def values_list(self, *fields: str, flat: bool = False) -> ValuesQuerySet:
         """Return tuples of every object's fields. See :meth:`QuerySet.values_list`."""
         return self.all().values_list(*fields, flat=flat)
+
+    def annotate(self, **annotations: Any) -> QuerySet[T]:
+        """Shortcut for ``all().annotate(...)``."""
+        return self.all().annotate(**annotations)
+
+    def aggregate(self, **aggregates: Any) -> dict[str, Any]:
+        """Shortcut for ``all().aggregate(...)``."""
+        return self.all().aggregate(**aggregates)
+
+    def distinct(self) -> QuerySet[T]:
+        """Shortcut for ``all().distinct()``."""
+        return self.all().distinct()
+
+    def none(self) -> QuerySet[T]:
+        """An empty QuerySet."""
+        return self.all().none()
+
+    def in_bulk(self, id_list: Iterable[Any] | None = None, *, field_name: str = "pk") -> dict[Any, T]:
+        """Shortcut for ``all().in_bulk(...)``."""
+        return self.all().in_bulk(id_list, field_name=field_name)
+
+    def latest(self, *fields: str) -> T:
+        """Shortcut for ``all().latest(...)``."""
+        return self.all().latest(*fields)
+
+    def earliest(self, *fields: str) -> T:
+        """Shortcut for ``all().earliest(...)``."""
+        return self.all().earliest(*fields)
+
+    def last(self) -> T | None:
+        """Shortcut for ``all().last()``."""
+        return self.all().last()
+
+    def iterator(self, chunk_size: int = 2000) -> Iterator[T]:
+        """Shortcut for ``all().iterator(...)``."""
+        return self.all().iterator(chunk_size)
 
     def get(self, **kwargs: Any) -> T:
         """Get a single object. Raises DoesNotExist or MultipleObjectsReturned."""
