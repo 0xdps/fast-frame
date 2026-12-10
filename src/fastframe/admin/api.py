@@ -917,8 +917,28 @@ def _get_instance(model: type, record_id: str) -> Any:
 
 
 def _resolve_fk_target(model: type, field: Any) -> type:
-    """Resolve a ForeignKey's target model class from the SQLAlchemy registry."""
-    target_name = field.to if isinstance(field.to, str) else field.to.__name__
+    """Resolve a ForeignKey's target model class.
+
+    Prefer the relationship the ORM already built for this field (exact),
+    then the class given to the ForeignKey, then the ORM's own name lookup.
+    A bare first-match-by-name scan picked the wrong class whenever two
+    models shared a name (e.g. several ``User`` classes in one process).
+    """
+    rel_name = getattr(field, "relationship_name", None)
+    rel = getattr(model, rel_name, None) if rel_name else None
+    prop = getattr(rel, "property", None)
+    mapper = getattr(prop, "mapper", None)
+    if mapper is not None:
+        return mapper.class_
+    if not isinstance(field.to, str):
+        return field.to
+
+    from fastframe.models.base import _resolve_target
+
+    resolved = _resolve_target(model, field.to.split(".")[-1])
+    if resolved is not None:
+        return resolved
+    target_name = field.to
     # Handle "app.Model" style references
     target_name = target_name.split(".")[-1]
     for mapper in model.registry.mappers:

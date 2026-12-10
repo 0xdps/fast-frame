@@ -49,7 +49,7 @@ class Token(Model):
         app_label = "auth"
 
     def __str__(self) -> str:
-        return self.name or f"token for user {self.user_id}"
+        return str(self.name or f"token for user {self.user_id}")
 
 
 class _UseSettingsDefault:
