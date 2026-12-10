@@ -14,6 +14,17 @@ feature bumps the minor version.
 
 ### Security
 
+- **Login rate limiting covers password spraying and distributed
+  guessing, with bounded memory.** Attempts were limited only per
+  (client IP, username) pair, so one IP trying many usernames, or many IPs
+  trying one username, were never limited, and every new username grew
+  memory forever. Attempts now also count per IP
+  (`RATE_LIMIT_LOGIN_IP_MAX_ATTEMPTS`, default 30) and per username
+  (`RATE_LIMIT_LOGIN_USERNAME_MAX_ATTEMPTS`, default 20). Successful logins
+  don't count toward either, and blocked requests aren't counted in other
+  buckets. Each limiter keeps at most `RATE_LIMIT_MAX_KEYS` (10,000)
+  buckets, dropping expired then least recently used ones, and usernames
+  are truncated to 150 characters in keys.
 - **Login no longer leaks which usernames exist through timing.**
   `authenticate()` hashed the password twice for an unknown or inactive
   user (`make_password` then `check_password`), not at all for a user
