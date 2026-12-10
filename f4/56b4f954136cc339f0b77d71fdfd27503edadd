@@ -1,0 +1,231 @@
+src/fastframe/db/__init__.py
+  s_fe26cd6cae2855::t_5b64c8373cc03c 9-10
+  s_fe26cd6cae2855::t_57c2b29a6dcc2c 1-7
+packages/fastframe-orm/README.md
+  s_fe26cd6cae2855::t_dfce26773d7e89 32,43-44
+  s_fe26cd6cae2855::t_38612858422550 1-31,33-42,45-84,87-89,91-107
+  s_fe26cd6cae2855::t_ff4234e9aedc1b 85-86,90
+src/fastframe/http/pagination.py
+  s_fe26cd6cae2855::t_1228e82ce2ea02 3-4,6-9
+  s_fe26cd6cae2855::t_5b64c8373cc03c 20
+src/fastframe/migrations/ownership.py
+  s_fe26cd6cae2855::t_5b64c8373cc03c 11,24
+src/fastframe/migrations/runner.py
+  s_fe26cd6cae2855::t_e8de2329cc439f 17
+scripts/pylint-check.sh
+  s_fe26cd6cae2855::t_f246d0e2322efc 9
+tests/test_admin_integration.py
+  s_fe26cd6cae2855::t_5b64c8373cc03c 32-33,76-77,88,136,153,176
+tests/test_fk_enhancements.py
+  s_fe26cd6cae2855::t_e8de2329cc439f 10
+  s_fe26cd6cae2855::t_5b64c8373cc03c 83
+src/fastframe/migrations/runtime.py
+  s_fe26cd6cae2855::t_e8de2329cc439f 11
+  s_fe26cd6cae2855::t_5b64c8373cc03c 10
+packages/fastframe-orm/src/fastframe_orm/config.py
+  s_fe26cd6cae2855::t_e7a6a904570949 8,112
+  s_fe26cd6cae2855::t_5b64c8373cc03c 150-151
+tests/test_admin_api.py
+  s_fe26cd6cae2855::t_e8de2329cc439f 17
+  s_fe26cd6cae2855::t_5b64c8373cc03c 92,258
+.pre-commit-config.yaml
+  s_fe26cd6cae2855::t_f246d0e2322efc 16
+tests/test_permissions.py
+  s_fe26cd6cae2855::t_e8de2329cc439f 22
+  s_fe26cd6cae2855::t_5b64c8373cc03c 64,129,149
+  s_fe26cd6cae2855::t_1228e82ce2ea02 198,251
+pyproject.toml
+  s_fe26cd6cae2855::t_89cfc9a856018b 27,88-90,96,102-103
+src/fastframe/contrib/auth/validators.py
+  s_fe26cd6cae2855::t_5b64c8373cc03c 12
+  s_fe26cd6cae2855::t_1228e82ce2ea02 34,36
+tests/test_general_auth.py
+  s_fe26cd6cae2855::t_e8de2329cc439f 17
+  s_fe26cd6cae2855::t_5b64c8373cc03c 22
+tests/test_db_session.py
+  s_fe26cd6cae2855::t_5b64c8373cc03c 10,32
+src/fastframe/tasks/celery.py
+  s_fe26cd6cae2855::t_5b64c8373cc03c 25
+tests/test_models.py
+  s_fe26cd6cae2855::t_5b64c8373cc03c 10,31
+src/fastframe/db/init.py
+  s_fe26cd6cae2855::t_5b64c8373cc03c 6
+  s_fe26cd6cae2855::t_e8de2329cc439f 7
+tests/test_password_hashing.py
+  s_fe26cd6cae2855::t_5b64c8373cc03c 55-56,65,73,94
+tests/test_shell.py
+  s_fe26cd6cae2855::t_e8de2329cc439f 9,27
+src/fastframe/db/settings_provider.py
+  s_fe26cd6cae2855::t_5b64c8373cc03c 14
+tests/test_rate_limiting.py
+  s_fe26cd6cae2855::t_5b64c8373cc03c 21
+  s_fe26cd6cae2855::t_e8de2329cc439f 11
+docs/ADMIN_SECURITY_WARNING.md
+  s_fe26cd6cae2855::t_585f0c8bc3a478 40
+tests/test_migrations.py
+  s_fe26cd6cae2855::t_5b64c8373cc03c 11
+packages/fastframe-orm/src/fastframe_orm/fields.py
+  s_fe26cd6cae2855::t_e7a6a904570949 8
+  s_fe26cd6cae2855::t_0e9e45571146fe 1
+  s_fe26cd6cae2855::t_5b64c8373cc03c 169,175,231,391,421,451,606,741
+packages/fastframe-orm/src/fastframe_orm/engine.py
+  s_fe26cd6cae2855::t_5b64c8373cc03c 8,17
+tests/test_relationships.py
+  s_fe26cd6cae2855::t_5b64c8373cc03c 21
+docs/development.md
+  s_fe26cd6cae2855::t_f246d0e2322efc 12
+  s_fe26cd6cae2855::t_8e60dfaaa3fc1f 59
+src/fastframe/migrations/paths.py
+  s_fe26cd6cae2855::t_1228e82ce2ea02 75
+  s_fe26cd6cae2855::t_5b64c8373cc03c 8
+src/fastframe/admin/api.py
+  s_fe26cd6cae2855::t_5b64c8373cc03c 58,243,956
+  s_fe26cd6cae2855::t_e8de2329cc439f 59
+src/fastframe/contrib/auth/dependencies.py
+  s_fe26cd6cae2855::t_5b64c8373cc03c 78,145,164
+tests/test_admin_views.py
+  s_fe26cd6cae2855::t_5b64c8373cc03c 21
+  s_fe26cd6cae2855::t_e8de2329cc439f 28
+tests/test_many_to_many.py
+  s_fe26cd6cae2855::t_5b64c8373cc03c 10,21
+tests/test_orm_standalone.py
+  s_fe26cd6cae2855::t_5b64c8373cc03c 91,181
+  s_fe26cd6cae2855::t_d7a911a3984452 20-22,24-25,39-44,46-51,58-69,115
+  s_fe26cd6cae2855::t_65a86a572c4d4a 1,3-7,105,133,190-200
+docs/adr/0008-rest-api-react-admin.md
+  s_fe26cd6cae2855::t_5b64c8373cc03c 159,216,250,286,327
+  s_fe26cd6cae2855::t_1228e82ce2ea02 78
+tests/test_create_app.py
+  s_fe26cd6cae2855::t_5b64c8373cc03c 40,47-48
+README.md
+  s_fe26cd6cae2855::t_b020169bd6347c 51-53,143
+packages/fastframe-orm/src/fastframe_orm/session.py
+  s_fe26cd6cae2855::t_5b64c8373cc03c 9
+packages/fastframe-orm/src/fastframe_orm/manager.py
+  s_fe26cd6cae2855::t_e8de2329cc439f 9
+  s_fe26cd6cae2855::t_5b64c8373cc03c 8,93,119,275
+docs/shell.md
+  s_fe26cd6cae2855::t_3c1a0eff26f4d6 71
+CHANGELOG.md
+  s_fe26cd6cae2855::t_b020169bd6347c 110-118
+src/fastframe/contrib/auth/tokens.py
+  s_fe26cd6cae2855::t_5b64c8373cc03c 125,165
+src/fastframe/cli/commands/createadminuser.py
+  s_fe26cd6cae2855::t_5b64c8373cc03c 22
+  s_fe26cd6cae2855::t_e8de2329cc439f 30
+src/fastframe/admin/serializers.py
+  s_fe26cd6cae2855::t_5b64c8373cc03c 17,69
+docs/session-lifecycle.md
+  s_fe26cd6cae2855::t_6fe1c2c54a3e39 21
+tests/test_rest_api.py
+  s_fe26cd6cae2855::t_1228e82ce2ea02 136-138,161,188,192,237-239,256-258,302
+  s_fe26cd6cae2855::t_e8de2329cc439f 21
+  s_fe26cd6cae2855::t_5b64c8373cc03c 73
+.github/workflows/pylint.yml
+  s_fe26cd6cae2855::t_f246d0e2322efc 24,26
+src/fastframe/core/bootstrap.py
+  s_fe26cd6cae2855::t_5b64c8373cc03c 50-51
+tests/test_model_repr.py
+  s_fe26cd6cae2855::t_5b64c8373cc03c 7
+tests/test_queryset_enhancements.py
+  s_fe26cd6cae2855::t_5b64c8373cc03c 8
+  s_fe26cd6cae2855::t_1228e82ce2ea02 51
+src/fastframe/contrib/auth/views.py
+  s_fe26cd6cae2855::t_5b64c8373cc03c 64
+tests/test_request_transaction.py
+  s_fe26cd6cae2855::t_5b64c8373cc03c 16,39
+CONTRIBUTING.md
+  s_fe26cd6cae2855::t_f246d0e2322efc 13
+src/fastframe/http/responses.py
+  s_fe26cd6cae2855::t_5b64c8373cc03c 12-13
+docs/repository-layout.md
+  s_fe26cd6cae2855::t_6fe1c2c54a3e39 10,16,46-47,50,68-92,98-100,103
+docs/orm-features.md
+  s_fe26cd6cae2855::t_585f0c8bc3a478 15,20-27,30,48,67-69,390
+src/fastframe/api/auth.py
+  s_fe26cd6cae2855::t_5b64c8373cc03c 32,65,90
+tests/test_migration_ownership.py
+  s_fe26cd6cae2855::t_1228e82ce2ea02 67,70,113
+  s_fe26cd6cae2855::t_5b64c8373cc03c 117
+src/fastframe/models/__init__.py
+  s_fe26cd6cae2855::t_57c2b29a6dcc2c 1-11,13-15,17-18,20-23,29,31-33,37,39
+packages/fastframe-orm/src/fastframe_orm/base.py
+  s_fe26cd6cae2855::t_5b64c8373cc03c 7,19,58,71,76,80,84,99,124,314,410,436,478,535,555,576,621
+  s_fe26cd6cae2855::t_e7a6a904570949 457
+  s_fe26cd6cae2855::t_0e9e45571146fe 89
+  s_fe26cd6cae2855::t_e8de2329cc439f 577
+src/fastframe/http/asgi.py
+  s_fe26cd6cae2855::t_5b64c8373cc03c 15
+  s_fe26cd6cae2855::t_e8de2329cc439f 16
+tests/fixtures/miniproject/config/settings.py
+  s_fe26cd6cae2855::t_1228e82ce2ea02 24
+src/fastframe/contrib/auth/__init__.py
+  s_fe26cd6cae2855::t_5b64c8373cc03c 63
+src/fastframe/admin/site.py
+  s_fe26cd6cae2855::t_5b64c8373cc03c 138
+src/fastframe/contrib/auth/models.py
+  s_fe26cd6cae2855::t_5b64c8373cc03c 184
+packages/fastframe-orm/LICENSE
+  s_fe26cd6cae2855::t_47405bb3e52698 1-21
+src/fastframe/cli/commands/shell.py
+  s_fe26cd6cae2855::t_e8de2329cc439f 9
+tests/test_filter_allowlist.py
+  s_fe26cd6cae2855::t_e8de2329cc439f 23
+  s_fe26cd6cae2855::t_5b64c8373cc03c 61
+tests/test_queryset.py
+  s_fe26cd6cae2855::t_5b64c8373cc03c 8,24,40,63,79,94,111,131,148,164,204,226,243,273,290
+  s_fe26cd6cae2855::t_e8de2329cc439f 187
+tests/test_orm_meta_and_slicing.py
+  s_fe26cd6cae2855::t_e8de2329cc439f 13
+  s_fe26cd6cae2855::t_5b64c8373cc03c 12,39,56,96
+tests/test_crud_hardening.py
+  s_fe26cd6cae2855::t_e8de2329cc439f 26
+  s_fe26cd6cae2855::t_5b64c8373cc03c 44
+.github/workflows/publish.yml
+  s_fe26cd6cae2855::t_f246d0e2322efc 31-37,41
+src/fastframe/core/checks.py
+  s_fe26cd6cae2855::t_e8de2329cc439f 380
+  s_fe26cd6cae2855::t_5b64c8373cc03c 353
+tests/test_tasks.py
+  s_fe26cd6cae2855::t_5b64c8373cc03c 74
+src/fastframe/admin/auth.py
+  s_fe26cd6cae2855::t_5b64c8373cc03c 103
+packages/fastframe-orm/pyproject.toml
+  s_fe26cd6cae2855::t_47405bb3e52698 41
+  s_fe26cd6cae2855::t_89cfc9a856018b 1-40
+tests/test_user_access.py
+  s_fe26cd6cae2855::t_e8de2329cc439f 33
+  s_fe26cd6cae2855::t_5b64c8373cc03c 38,102
+tests/test_pagination.py
+  s_fe26cd6cae2855::t_e8de2329cc439f 31
+tests/test_auth_user_model.py
+  s_fe26cd6cae2855::t_e8de2329cc439f 32
+  s_fe26cd6cae2855::t_5b64c8373cc03c 12,39-40,277,285
+docs/models-fields-design.md
+  s_fe26cd6cae2855::t_6fe1c2c54a3e39 214,268,313
+tests/test_admin_auth.py
+  s_fe26cd6cae2855::t_5b64c8373cc03c 37-38,47
+packages/fastframe-orm/src/fastframe_orm/__init__.py
+  s_fe26cd6cae2855::t_57c2b29a6dcc2c 1-44
+src/fastframe/shell/context.py
+  s_fe26cd6cae2855::t_5b64c8373cc03c 8
+tests/test_orm_enhancements.py
+  s_fe26cd6cae2855::t_e8de2329cc439f 19
+  s_fe26cd6cae2855::t_5b64c8373cc03c 18,50,59
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f456b4f954136cc339f0b77d71fdfd27503edadd",
+  "prompts": {},
+  "sessions": {
+    "s_fe26cd6cae2855": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ba39d0a2-3fea-4572-a203-af7bf7ba2921",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Devendra Pratap <dps.manit@gmail.com>"
+    }
+  }
+}
