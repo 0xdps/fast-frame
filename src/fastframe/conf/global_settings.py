@@ -63,6 +63,14 @@ RATE_LIMIT_LOGIN_IP_MAX_ATTEMPTS = 30
 RATE_LIMIT_LOGIN_USERNAME_MAX_ATTEMPTS = 20
 RATE_LIMIT_MAX_KEYS = 10_000
 
+# ===== CSRF =====
+# Rejects unsafe (POST/PUT/PATCH/DELETE) browser requests from other origins,
+# using the Sec-Fetch-Site and Origin headers (fastframe.middleware.csrf).
+CSRF_PROTECTION = True
+# Extra origins allowed to send unsafe requests, e.g. ["https://app.example.com"].
+# Explicit CORS_ALLOWED_ORIGINS entries are trusted too.
+CSRF_TRUSTED_ORIGINS: list[str] = []
+
 # ===== CORS =====
 # Empty list = CORS disabled (no CORS headers added at all).
 CORS_ALLOWED_ORIGINS: list[str] = []

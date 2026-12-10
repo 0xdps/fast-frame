@@ -39,7 +39,7 @@ Request models are `BaseModel` and `Field` from `fastframe.schemas`
 (Pydantic, re-exported, not wrapped). A native `APIRouter` in `urls.py`
 still works. See [docs/api-layer.md](docs/api-layer.md) and
 [docs/app-contract.md](docs/app-contract.md). Current
-security posture and open gaps (CSRF, per-object permissions): see
+security posture and open gaps (per-object permissions): see
 [docs/ADMIN_SECURITY_WARNING.md](docs/ADMIN_SECURITY_WARNING.md).
 
 The ORM stays a thin layer over SQLAlchemy, but covers the day-to-day 90%
@@ -69,7 +69,7 @@ the current product.
 | Rich-enough model helpers: `filter`/`Q`/`F`, eager loading, bulk ops, `values()`, `atomic()`, … (see [docs/orm-features.md](docs/orm-features.md)) | Hiding SQLAlchemy for complex queries — it's always one import away |
 | Migrations (Alembic, convention-driven) | Jinja templates, app static files, email, object storage, `FileField` |
 | Shell, runserver, test integration | Replacing FastAPI routing or Pydantic |
-| Admin, general auth, REST API — opt-in via `INSTALLED_APPS` | CSRF tokens beyond `SameSite=Lax`, per-object permissions |
+| Admin, general auth, REST API — opt-in via `INSTALLED_APPS` | Per-object permissions |
 | Opt-in, per-model permissions (`ModelAdmin.enforce_permissions`) | `ManyToManyField(through=...)` (deferred) |
 
 HTTP stays **FastAPI**. Hard data access stays **SQLAlchemy**. FastFrame owns **lifecycle, conventions, and the daily loop**.

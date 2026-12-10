@@ -14,6 +14,15 @@ feature bumps the minor version.
 
 ### Security
 
+- **CSRF protection.** Cookie-authenticated requests relied on
+  `SameSite=Lax` alone, which lets a sibling subdomain (same site) post
+  with the user's session, and doesn't stop login CSRF. The new
+  `CrossOriginProtectionMiddleware`, on by default (`CSRF_PROTECTION`),
+  rejects unsafe browser requests whose `Sec-Fetch-Site` (or, in older
+  browsers, `Origin`) shows they came from another origin, unless the
+  origin is in `CSRF_TRUSTED_ORIGINS` or explicitly in
+  `CORS_ALLOWED_ORIGINS`. Bearer-token requests without cookies are
+  exempt. No tokens are needed in forms or JavaScript.
 - **Logout ends the session server-side.** Sessions were stateless signed
   cookies valid for 14 days: logout only asked the browser to drop the
   cookie, so a copied or stolen cookie kept working, and the only

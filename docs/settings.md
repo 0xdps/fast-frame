@@ -124,6 +124,15 @@ login clears the username + client IP bucket and isn't counted against
 the IP or username limits. Details:
 [ADMIN_SECURITY_WARNING.md](ADMIN_SECURITY_WARNING.md#rate-limiting).
 
+## CSRF
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `CSRF_PROTECTION` | `True` | Reject unsafe cross-origin browser requests (`Sec-Fetch-Site`/`Origin` check). |
+| `CSRF_TRUSTED_ORIGINS` | `[]` | Origins allowed anyway, e.g. `["https://app.example.com"]`. Explicit `CORS_ALLOWED_ORIGINS` entries are trusted too. |
+
+Details: [ADMIN_SECURITY_WARNING.md](ADMIN_SECURITY_WARNING.md#csrf-protection).
+
 ## CORS and security headers
 
 | Setting | Default | Meaning |
