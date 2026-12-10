@@ -75,15 +75,6 @@ def test_asgi_app_refuses_to_start_with_default_key(monkeypatch: pytest.MonkeyPa
         get_asgi_application("insecure_settings_mod")
 
 
-def test_session_signing_refuses_empty_key(monkeypatch: pytest.MonkeyPatch) -> None:
-    from fastframe.conf import settings
-    from fastframe.contrib.auth import session
-
-    monkeypatch.setattr(settings, "SECRET_KEY", "", raising=False)
-    with pytest.raises(ImproperlyConfigured):
-        session._secret_key()  # pylint: disable=protected-access
-
-
 # --- startproject ----------------------------------------------------------
 
 

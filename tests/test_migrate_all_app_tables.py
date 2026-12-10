@@ -77,7 +77,7 @@ def test_fresh_project_migrates_admin_api_and_join_tables(tmp_path: Path) -> Non
 
     with sqlite3.connect(project / "db.sqlite3") as conn:
         tables = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-    assert {"auth_users", "auth_users_groups", "auth_tokens", "admin_audit_log"} <= tables
+    assert {"auth_users", "auth_users_groups", "auth_sessions", "auth_tokens", "admin_audit_log"} <= tables
 
 
 def test_failed_audit_insert_does_not_roll_back_the_audited_change(tmp_path: Path) -> None:

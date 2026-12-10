@@ -178,6 +178,27 @@ def test_admin_password_change_is_hashed(app):
     assert not _can_login(app, "bob", "bob-pass-123")
 
 
+def test_password_change_signs_the_user_out_everywhere(app):
+    _user("root", "root-pass-123", superuser=True, admin=True)
+    target_id = _user("bob", "bob-pass-123", admin=True)
+    bob = _admin_client(app, "bob", "bob-pass-123")
+    admin = _admin_client(app, "root", "root-pass-123")
+
+    assert admin.put(f"/api/admin/user/{target_id}", json={"password": "brand-new-pass"}).status_code == 200
+    assert bob.get("/api/admin/me").status_code == 401
+    assert admin.get("/api/admin/me").status_code == 200
+
+
+def test_changing_own_password_keeps_the_current_session_only(app):
+    root_id = _user("root", "root-pass-123", superuser=True, admin=True)
+    here = _admin_client(app, "root", "root-pass-123")
+    elsewhere = _admin_client(app, "root", "root-pass-123")
+
+    assert here.put(f"/api/admin/user/{root_id}", json={"password": "brand-new-pass"}).status_code == 200
+    assert here.get("/api/admin/me").status_code == 200
+    assert elsewhere.get("/api/admin/me").status_code == 401
+
+
 def test_supplied_hash_is_hashed_again_not_planted(app):
     _user("root", "root-pass-123", superuser=True, admin=True)
     target_id = _user("bob", "bob-pass-123")

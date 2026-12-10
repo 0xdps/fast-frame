@@ -78,32 +78,37 @@ for the full permission-string format and how `ModelAdmin.enforce_permissions`
 uses it. `Group` is registered in the admin (`GroupAdmin`) like any other
 model.
 
-## Session revocation
+## Sessions
 
-Every `User` has a `session_version` (an integer, starts at `0`, stored in
-`auth_user_access`) that's embedded in the signed session cookie payload
-alongside the user id. Every request re-checks the cookie's `session_version`
-against the user's *current* one — if they don't match, the session is
-treated as logged out (`401`).
+Signing in creates a row in `auth_sessions` and sets a cookie (`ff_session`,
+`httponly`, `SameSite=Lax`, `Secure` unless `DEBUG`) holding a random
+256-bit key. Only the key's SHA-256 is stored. Every request looks the key
+up, so a session ends the moment its row is gone:
 
-```python
-user.invalidate_sessions()  # bumps session_version; every existing cookie for
-user.save()  # this user now fails verification, everywhere
-```
+- **Logout** (`POST /api/auth/logout`, `POST /api/admin/logout`) deletes
+  that session's row. A copy of the cookie stops working too.
+- **`user.invalidate_sessions()`** deletes all of the user's sessions,
+  immediately (no `save()` needed): "sign out everywhere".
+- **Password changes** through the admin or REST API delete the user's
+  other sessions. Users changing their own password keep the session they
+  did it from.
+- **Deleting the user** deletes their sessions (foreign-key cascade).
+- **Expiry:** `SESSION_COOKIE_AGE` (14 days). Expired rows are deleted
+  whenever someone signs in.
 
-This gives server-side "log out everywhere" / forced-logout semantics
-without a session table — useful after a password change or a suspected
-compromised cookie. There's no cost to calling it defensively (e.g. in a
-"change password" or "revoke all sessions" account-settings action).
+Every login issues a new key, so a key planted in a browser before login
+(session fixation) never becomes authenticated. Bearer API tokens
+(`fastframe.contrib.auth.tokens`) are separate; revoke them with
+`DELETE /api/auth/token`.
 
 ## General-purpose session auth (outside `/admin`)
 
 `POST /api/auth/login`, `POST /api/auth/logout`, and `GET /api/auth/me`
 (mounted automatically by `get_asgi_application()`/`create_app()` when
 `"fastframe.contrib.auth"` is in `INSTALLED_APPS`) give any app route the
-same signed-cookie login the admin uses — without requiring
+same session login the admin uses — without requiring
 `can_access_admin`. It's the *same* cookie
-(`ff_admin_session`), so a user who's logged into `/admin` is already
+(`ff_session`), so a user who's logged into `/admin` is already
 logged in for these routes too, and vice versa.
 
 ```http
@@ -175,7 +180,7 @@ The privilege table follows `AUTH_USER_MODEL`. Register it with your app by
 importing it at the bottom of the `models.py` that defines the user class:
 
 ```python
-from fastframe.contrib.auth.access import UserAccess  # noqa: E402,F401
+from fastframe.contrib.auth.access import UserAccess, UserSession  # noqa: E402,F401
 ```
 
 `manage.py check` reports `fastframe.E006` if it is missing. The custom
@@ -189,27 +194,6 @@ python manage.py createadminuser
 
 The command hashes the password and grants superuser and admin access in
 `auth_user_access`.
-
-## Upgrading from 0.1.x
-
-0.1.x stored `admin_access`, `superuser`, `permissions`, and
-`session_version` inside `user_data`, which the admin and REST APIs could
-write. Those keys are no longer read. After upgrading:
-
-```text
-python manage.py makemigrations   # creates auth_user_access
-python manage.py migrate
-python manage.py moveuseraccess   # dry run: lists every grant it would make
-python manage.py moveuseraccess --apply
-```
-
-Review the dry-run list before applying: any user who could reach the REST
-API could have written these keys themselves. `--apply` merges into
-existing rows (flags OR-ed, permission lists unioned, the larger session
-version kept so sessions stay valid) and removes the keys from `user_data`.
-The same logic is available as
-`fastframe.contrib.auth.access.move_legacy_privileges(apply=True)` for use
-in a data migration.
 
 ## Account models are protected in the admin and REST API
 

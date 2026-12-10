@@ -27,9 +27,9 @@ from fastapi import APIRouter, HTTPException, Request, Response
 
 from fastframe.contrib.auth.dependencies import (
     SESSION_COOKIE_NAME,
-    clear_session_cookie,
+    end_session,
     get_current_user,
-    set_session_cookie,
+    start_session,
 )
 
 
@@ -96,7 +96,7 @@ def get_admin_auth_router() -> APIRouter:
     async def login(request: Request, response: Response) -> dict[str, Any]:
         """Verify credentials and set the admin session cookie."""
         from fastframe.contrib.auth import authenticate
-        from fastframe.contrib.auth.access import can_access_admin, session_version
+        from fastframe.contrib.auth.access import can_access_admin
         from fastframe.contrib.auth.dependencies import snapshot_user
         from fastframe.core.ratelimit import enforce_login_rate_limit, record_login_success
         from fastframe.db.session import session_scope
@@ -120,16 +120,15 @@ def get_admin_auth_router() -> APIRouter:
             if not can_access_admin(user):
                 raise HTTPException(status_code=403, detail="Admin access required")
             snapshot = snapshot_user(user)
-            current_session_version = session_version(user)
 
         record_login_success(request, username)
-        set_session_cookie(response, user_id=snapshot.id, session_version=current_session_version)
+        start_session(response, user_id=snapshot.id)
         return {"data": _user_summary(snapshot)}
 
     @router.post("/logout")
-    async def logout(response: Response) -> dict[str, Any]:
-        """Clear the admin session cookie."""
-        clear_session_cookie(response)
+    async def logout(request: Request, response: Response) -> dict[str, Any]:
+        """End the session server-side and clear its cookie."""
+        end_session(request, response)
         return {"data": {"loggedOut": True}}
 
     @router.get("/me")

@@ -3,8 +3,8 @@
 This is the shared engine behind both the admin's login/logout/me
 (:mod:`fastframe.admin.auth`, which additionally requires
 ``can_access_admin``) and the plain ``/api/auth/login`` endpoints
-(:mod:`fastframe.contrib.auth.views`) — same signed cookie, same user
-lookup, same session-revocation check. App code can depend on
+(:mod:`fastframe.contrib.auth.views`) — same session cookie, same
+server-side session lookup (:mod:`fastframe.contrib.auth.session`). App code can depend on
 :func:`get_current_user`, :func:`login_required`, or
 :func:`permission_required` directly in its own routers, without going
 through admin at all::
@@ -25,9 +25,8 @@ from fastapi import HTTPException, Request, Response
 
 # Same cookie for the admin ("/api/admin/login", additionally gated on
 # can_access_admin) and general-purpose ("/api/auth/login") logins — one
-# session serves both surfaces. Name kept as-is for backward compatibility
-# (predates this module; used to live in fastframe.admin.auth).
-SESSION_COOKIE_NAME = "ff_admin_session"
+# session serves both surfaces.
+SESSION_COOKIE_NAME = "ff_session"
 
 
 def _debug_setting() -> bool:
@@ -66,37 +65,31 @@ def snapshot_user(user: Any) -> Any:
 def get_current_user(request: Request) -> Any | None:
     """Return the authenticated user for this request, or ``None``.
 
-    Verifies the signed session cookie (signature, expiry, and that its
-    embedded session version still matches the user's current
-    ``session_version`` — see ``User.invalidate_sessions()``), then loads
-    and snapshots the user. Never raises — use :func:`login_required` or
+    Looks the session cookie up in the session table (it must exist and be
+    unexpired), then loads and snapshots the user, who must be active.
+    Never raises — use :func:`login_required` or
     :func:`permission_required` as a route dependency to enforce auth.
     """
-    token = request.cookies.get(SESSION_COOKIE_NAME)
-    if not token:
-        return None
-
-    from .session import verify_session_token
-
-    data = verify_session_token(token)
-    if not data or "user_id" not in data:
+    key = request.cookies.get(SESSION_COOKIE_NAME)
+    if not key:
         return None
 
     from fastframe.admin.serializers import get_pk_name
     from fastframe.db.session import session_scope
 
     from . import get_user_model
-    from .access import session_version
+    from .session import get_session_user_id
 
     user_model = get_user_model()
     pk_name = get_pk_name(user_model)
     try:
         with session_scope():
-            user = user_model.objects.get(**{pk_name: data["user_id"]})
+            user_id = get_session_user_id(key)
+            if user_id is None:
+                return None
+            user = user_model.objects.get(**{pk_name: user_id})
             if not getattr(user, "is_active", True):
                 return None
-            if int(data.get("sv", 0)) != session_version(user):
-                return None  # session was invalidated after this cookie was issued
             return snapshot_user(user)
     except Exception:  # noqa: BLE001 - any lookup failure => no session user
         return None
@@ -143,17 +136,22 @@ def permission_required(perm: str):
     return dependency
 
 
-def set_session_cookie(response: Response, *, user_id: Any, session_version: int) -> None:
-    """Set the shared session cookie for ``user_id``."""
-    from fastframe.admin.serializers import serialize_value
+def start_session(response: Response, *, user_id: Any) -> None:
+    """Create a server-side session for ``user_id`` and set its cookie.
 
-    from .session import DEFAULT_MAX_AGE, create_session_token
+    A fresh key on every login, so a key planted before login (session
+    fixation) never becomes authenticated.
+    """
+    from fastframe.db.session import session_scope
 
-    token = create_session_token({"user_id": serialize_value(user_id), "sv": int(session_version)})
+    from .session import create_session, session_max_age
+
+    with session_scope():
+        key = create_session(user_id)
     response.set_cookie(
         key=SESSION_COOKIE_NAME,
-        value=token,
-        max_age=DEFAULT_MAX_AGE,
+        value=key,
+        max_age=session_max_age(),
         httponly=True,
         samesite="lax",
         secure=not _debug_setting(),
@@ -161,8 +159,21 @@ def set_session_cookie(response: Response, *, user_id: Any, session_version: int
     )
 
 
+def end_session(request: Request, response: Response) -> None:
+    """Delete this request's server-side session and clear its cookie."""
+    from fastframe.db.session import session_scope
+
+    from .session import delete_session
+
+    key = request.cookies.get(SESSION_COOKIE_NAME)
+    if key:
+        with session_scope():
+            delete_session(key)
+    clear_session_cookie(response)
+
+
 def clear_session_cookie(response: Response) -> None:
-    """Clear the shared session cookie."""
+    """Clear the shared session cookie (without touching the server side)."""
     response.delete_cookie(SESSION_COOKIE_NAME, path="/")
 
 
@@ -172,6 +183,7 @@ __all__ = [
     "get_current_user",
     "login_required",
     "permission_required",
-    "set_session_cookie",
+    "start_session",
+    "end_session",
     "clear_session_cookie",
 ]

@@ -462,6 +462,8 @@ def _build_crud_router(
                 status_code=409,
                 detail=_integrity_error_detail("Integrity error (duplicate or invalid reference)"),
             ) from e
+        if raw_password is not _NO_PASSWORD:
+            _end_other_sessions(model, instance, current_user, request)
 
         after = serialize_instance(instance, include_relations=False)
         diff = {
@@ -599,6 +601,24 @@ def _apply_password(instance: Any, raw_password: Any) -> None:
         raise
     except Exception as e:  # noqa: BLE001 - surface any policy failure as a field error
         raise ValidationError(errors={"password": str(e)}) from e
+
+
+def _end_other_sessions(model: type, instance: Any, current_user: Any, request: Request) -> None:
+    """After a password change, sign the user out everywhere else.
+
+    Someone who knew the old password must lose access. When users change
+    their own password, the session they did it from survives.
+    """
+    from fastframe.contrib.auth import get_user_model
+
+    if model is not get_user_model():
+        return
+    from fastframe.contrib.auth.dependencies import SESSION_COOKIE_NAME
+    from fastframe.contrib.auth.session import delete_user_sessions
+
+    user_id = getattr(instance, get_pk_name(model))
+    is_self = str(getattr(current_user, "id", None)) == str(user_id)
+    delete_user_sessions(user_id, keep=request.cookies.get(SESSION_COOKIE_NAME) if is_self else None)
 
 
 def _validation_error_detail(e: ValidationError) -> dict:

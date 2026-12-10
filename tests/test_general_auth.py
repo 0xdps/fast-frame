@@ -123,9 +123,7 @@ def test_admin_session_also_works_on_general_routes(client):
     client.app.include_router(get_admin_auth_router())
     _create_user(username="adminish", can_access_admin=True)
 
-    login = client.post(
-        "/api/admin/login", json={"username": "adminish", "password": "s3cret-pass"}
-    )
+    login = client.post("/api/admin/login", json={"username": "adminish", "password": "s3cret-pass"})
     assert login.status_code == 200
 
     who = client.get("/whoami")
@@ -143,7 +141,6 @@ def test_invalidate_sessions_revokes_existing_cookie(client):
     with session_scope():
         user = User.objects.get(username="dana")
         user.invalidate_sessions()
-        user.save()
 
     assert client.get("/whoami").status_code == 401
 
@@ -159,3 +156,92 @@ def test_inactive_user_session_rejected(client):
         user.save()
 
     assert client.get("/whoami").status_code == 401
+
+
+# ----------------------------------------------------------------------
+# Server-side sessions
+# ----------------------------------------------------------------------
+
+
+def _login(app, username="dana", password="s3cret-pass") -> TestClient:
+    client = TestClient(app)
+    assert client.post("/api/auth/login", json={"username": username, "password": password}).status_code == 200
+    return client
+
+
+def _cookie(client: TestClient) -> str:
+    from fastframe.contrib.auth.dependencies import SESSION_COOKIE_NAME
+
+    return client.cookies[SESSION_COOKIE_NAME]
+
+
+def _with_cookie(app, key: str) -> TestClient:
+    from fastframe.contrib.auth.dependencies import SESSION_COOKIE_NAME
+
+    client = TestClient(app)
+    client.cookies.set(SESSION_COOKIE_NAME, key)
+    return client
+
+
+def test_logout_revokes_the_session_server_side(app):
+    """A copy of the cookie taken before logout (stolen, or another tab) is dead after it."""
+    _create_user()
+    client = _login(app)
+    stolen = _cookie(client)
+    assert client.post("/api/auth/logout").status_code == 200
+    assert _with_cookie(app, stolen).get("/whoami").status_code == 401
+
+
+def test_logout_ends_only_that_session(app):
+    _create_user()
+    laptop, phone = _login(app), _login(app)
+    laptop.post("/api/auth/logout")
+    assert laptop.get("/whoami").status_code == 401
+    assert phone.get("/whoami").status_code == 200
+
+
+def test_login_issues_a_fresh_key_planted_keys_stay_dead(app):
+    """Session fixation: a key set before login never becomes authenticated."""
+    _create_user()
+    from fastframe.contrib.auth.dependencies import SESSION_COOKIE_NAME
+
+    client = _with_cookie(app, "attacker-chosen-key")
+    response = client.post("/api/auth/login", json={"username": "dana", "password": "s3cret-pass"})
+    assert response.cookies[SESSION_COOKIE_NAME] != "attacker-chosen-key"
+    assert _with_cookie(app, "attacker-chosen-key").get("/whoami").status_code == 401
+
+
+def test_only_a_hash_of_the_key_is_stored(app):
+    from fastframe.contrib.auth.access import UserSession
+    from fastframe.contrib.auth.session import hash_session_key
+
+    _create_user()
+    key = _cookie(_login(app))
+    with session_scope():
+        stored = [row.key_hash for row in UserSession.objects.all()]
+    assert stored == [hash_session_key(key)]
+    assert key not in stored
+
+
+def test_expired_session_is_rejected_and_pruned(app):
+    from fastframe.contrib.auth.access import UserSession
+    from fastframe.contrib.auth.session import create_session
+
+    user_id = _create_user()
+    with session_scope():
+        expired = create_session(user_id, max_age=-1)
+    assert _with_cookie(app, expired).get("/whoami").status_code == 401
+    _login(app)  # creating a session prunes expired ones
+    with session_scope():
+        assert UserSession.objects.count() == 1
+
+
+def test_deleting_the_user_deletes_their_sessions(app):
+    from fastframe.contrib.auth.access import UserSession
+
+    _create_user()
+    _login(app)
+    with session_scope():
+        User.objects.get(username="dana").delete()
+    with session_scope():
+        assert UserSession.objects.count() == 0

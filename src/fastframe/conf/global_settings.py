@@ -47,6 +47,10 @@ API_TOKEN_DEFAULT_EXPIRY_DAYS: int | None = None
 # ===== Password policy =====
 PASSWORD_MIN_LENGTH = 8
 
+# ===== Sessions =====
+# Lifetime of a browser session (server-side, table auth_sessions), in seconds.
+SESSION_COOKIE_AGE = 60 * 60 * 24 * 14
+
 # ===== Rate limiting (in-memory, single-process) =====
 # Applied to /api/admin/login, /api/auth/login, and /api/auth/token.
 # Not shared across processes/instances — use a real backend (e.g. Redis)

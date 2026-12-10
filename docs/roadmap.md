@@ -69,9 +69,9 @@ Closed most of the gaps called out in [ADMIN_SECURITY_WARNING.md](ADMIN_SECURITY
 - **Rate limiting** on `/api/admin/login`, `/api/auth/login`, and
   `/api/auth/token` — in-memory sliding window + lockout, swappable
   backend interface for later. See [settings.md](settings.md#rate-limiting).
-- **Session revocation**: `User.invalidate_sessions()` bumps a
-  `session_version` embedded in the cookie, invalidating every previously
-  issued session for that user without a session table.
+- **Server-side sessions**: logout revokes the session;
+  `User.invalidate_sessions()` signs a user out everywhere. See
+  [auth.md](auth.md#sessions).
 - **Timing-safe authentication**: constant-time password hash comparison;
   `authenticate()` performs a dummy hash comparison for unknown/inactive
   usernames to avoid leaking which usernames exist via response timing.

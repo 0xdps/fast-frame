@@ -1,14 +1,11 @@
 """Privileges live in the UserAccess table, not in user_data.
 
 Covers the model and helpers, eager loading, cascade on user delete, the
-legacy-data mover (``manage.py moveuseraccess``), the E006 check, and the
-regression that made this necessary: writing ``user_data`` through the
+E006 check, and the regression that made this necessary: writing ``user_data`` through the
 REST API must not grant anything.
 """
 
 from __future__ import annotations
-
-import argparse
 
 import pytest
 from fastapi import FastAPI
@@ -23,8 +20,6 @@ from fastframe.contrib.auth.access import (
     UserAccess,
     can_access_admin,
     is_superuser,
-    move_legacy_privileges,
-    session_version,
     set_access,
 )
 from fastframe.contrib.auth.admin import UserAdmin
@@ -78,7 +73,6 @@ def test_user_without_row_has_no_privileges(db):
         assert user.is_superuser is False
         assert user.can_access_admin is False
         assert user.permissions == []
-        assert user.session_version == 0
         assert UserAccess.objects.count() == 0
 
 
@@ -97,7 +91,7 @@ def test_flags_set_before_first_save_are_persisted(db):
         assert row.is_superuser and row.can_access_admin
         assert row.permissions == ["blog.change_post"]
         user = User.objects.get(id=user_id)
-        for key in ("admin_access", "superuser", "permissions", "session_version"):
+        for key in ("admin_access", "superuser", "permissions"):
             assert key not in (user.user_data or {})
 
 
@@ -127,14 +121,21 @@ def test_access_is_loaded_with_the_user(db):
     assert any("auth_user_access" in s for s in statements)
 
 
-def test_invalidate_sessions_bumps_version(db):
+def test_invalidate_sessions_deletes_only_that_users_sessions(db):
+    from fastframe.contrib.auth.access import UserSession
+    from fastframe.contrib.auth.session import create_session
+
     user_id = _make_user("bump", admin=True)
+    other_id = _make_user("other")
     with session_scope():
-        user = User.objects.get(id=user_id)
-        user.invalidate_sessions()
-        user.save()
+        create_session(user_id)
+        create_session(user_id)
+        create_session(other_id)
     with session_scope():
-        assert session_version(User.objects.get(id=user_id)) == 1
+        User.objects.get(id=user_id).invalidate_sessions()
+    with session_scope():
+        assert UserSession.objects.filter(user_id=user_id).count() == 0
+        assert UserSession.objects.filter(user_id=other_id).count() == 1
 
 
 def test_snapshot_carries_flags(db):
@@ -161,66 +162,6 @@ def test_bulk_user_delete_cascades_in_database(db):
         User.objects.filter(id=user_id).delete()
     with session_scope():
         assert UserAccess.objects.filter(user_id=user_id).count() == 0
-
-
-# ----------------------------------------------------------------------
-# Legacy user_data mover
-# ----------------------------------------------------------------------
-
-
-def _legacy_user(username: str, data: dict) -> object:
-    with session_scope():
-        user = User(username=username, email=f"{username}@example.com", password="", user_data=data)
-        user.save()
-        return user.id
-
-
-def test_move_legacy_privileges_dry_run_writes_nothing(db):
-    user_id = _legacy_user("old", {"admin_access": True, "superuser": True, "theme": "dark"})
-    with session_scope():
-        report = move_legacy_privileges()
-    assert [entry["user"] for entry in report] == ["old"]
-    with session_scope():
-        user = User.objects.get(id=user_id)
-        assert user.access is None
-        assert user.user_data["superuser"] is True
-
-
-def test_move_legacy_privileges_apply_merges_and_strips(db):
-    user_id = _legacy_user(
-        "old",
-        {
-            "admin_access": True,
-            "superuser": False,
-            "permissions": ["b.x", "a.y"],
-            "session_version": 3,
-            "theme": "dark",
-        },
-    )
-    with session_scope():
-        set_access(User.objects.get(id=user_id), permissions=["a.y", "c.z"])
-    with session_scope():
-        move_legacy_privileges(apply=True)
-    with session_scope():
-        user = User.objects.get(id=user_id)
-        assert user.can_access_admin is True
-        assert user.is_superuser is False
-        assert user.permissions == ["a.y", "b.x", "c.z"]
-        assert user.session_version == 3  # existing cookies stay valid
-        assert user.user_data == {"theme": "dark"}
-    with session_scope():
-        assert move_legacy_privileges(apply=True) == []  # idempotent
-
-
-def test_moveuseraccess_command_reports(db, capsys):
-    from fastframe.cli.commands import moveuseraccess
-
-    _legacy_user("old", {"superuser": True})
-    moveuseraccess.execute(argparse.Namespace(apply=False))
-    out = capsys.readouterr().out
-    assert "old" in out and "superuser=True" in out and "--apply" in out
-    with session_scope():
-        assert UserAccess.objects.count() == 0
 
 
 # ----------------------------------------------------------------------

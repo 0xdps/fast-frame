@@ -207,13 +207,6 @@ password unless the flags are passed:
 python manage.py createadminuser --username admin --email admin@example.com --password secret --no-input
 ```
 
-### `moveuseraccess`
-
-One-time upgrade from 0.1.x: moves `admin_access`, `superuser`,
-`permissions`, and `session_version` out of `user_data` into
-`auth_user_access`. A dry run by default; pass `--apply` to write. See
-[auth.md](auth.md#upgrading-from-01x).
-
 ### `startadmin`
 
 Copies the React admin source into the project so it can be themed and

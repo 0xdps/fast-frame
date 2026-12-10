@@ -102,24 +102,12 @@ class User(Model):
 
         set_access(self, superuser=value)
 
-    @property
-    def session_version(self) -> int:
-        """Monotonic counter embedded in every session token issued to this user.
-
-        Bump it (via :meth:`invalidate_sessions`) to make every previously
-        issued session cookie stop working immediately, without needing a
-        server-side session table or touching any other user's sessions.
-        """
-        from .access import session_version
-
-        return session_version(self)
-
     def invalidate_sessions(self) -> None:
-        """Invalidate every session cookie issued to this user so far.
+        """Sign this user out of every browser session, immediately.
 
+        Deletes their server-side sessions; nothing to save afterwards.
         Bearer API tokens (:mod:`fastframe.contrib.auth.tokens`) are
         unaffected — revoke those individually via ``DELETE /api/auth/token``.
-        Caller is responsible for saving the instance afterwards.
         """
         from .access import invalidate_sessions
 
