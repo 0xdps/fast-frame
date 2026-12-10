@@ -121,6 +121,20 @@ class ModelMeta(_ModelMetaBase):
         if "db_table" in meta_options and "__tablename__" not in namespace:
             namespace["__tablename__"] = meta_options["db_table"]
 
+        # Meta.indexes / Meta.unique_together -> __table_args__
+        table_name = namespace.get("__tablename__")
+        if table_name and (meta_options.get("indexes") or meta_options.get("unique_together")):
+            from fastframe.models.options import build_table_args
+
+            table_args = build_table_args(table_name, meta_options, set(fields))
+            existing = namespace.get("__table_args__")
+            if isinstance(existing, dict):
+                namespace["__table_args__"] = (*table_args, existing)
+            elif existing:
+                namespace["__table_args__"] = (*existing, *table_args)
+            else:
+                namespace["__table_args__"] = tuple(table_args)
+
         # Store metadata for introspection (admin forms, validation, etc.)
         namespace["_meta"] = {
             "fields": fields,

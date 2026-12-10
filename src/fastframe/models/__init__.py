@@ -7,12 +7,14 @@ from fastframe.models.exceptions import (
     ValidationError,
 )
 from fastframe.models.manager import QuerySet
+from fastframe.models.options import Index
 from fastframe.models.query import F, Q
 
 __all__ = [
     "Model",
     "DoesNotExist",
     "MultipleObjectsReturned",
+    "Index",
     "QuerySet",
     "ValidationError",
     "atomic",

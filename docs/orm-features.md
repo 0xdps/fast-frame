@@ -15,6 +15,25 @@ SQLAlchemy directly — `Model.metadata`, `Model.__table__`, and a plain
 SQLAlchemy `Session` (`fastframe.db.session.get_current_session()`) are
 always available; see [design-principles.md](https://github.com/0xdps/fast-frame/blob/trunk/docs/design-principles.md).
 
+## Ordering and slicing
+
+`Meta.ordering` is the default order of every QuerySet. `.order_by(...)`
+replaces it (it doesn't append), and `.order_by()` with no fields removes
+ordering altogether.
+
+Indexing and slicing run in SQL, like Django:
+
+```python
+Post.objects.all()[0]  # one row: ... LIMIT 1 OFFSET 0 (IndexError if none)
+page = Post.objects.all()[20:40]  # a lazy QuerySet: ... LIMIT 20 OFFSET 20
+for post in page:
+    ...
+```
+
+Negative indexes raise `ValueError` (they'd need the whole result). Slices
+with a step, and slicing an already-evaluated or already-limited QuerySet,
+happen in Python.
+
 ## Field lookups
 
 `.filter()` accepts Django-style `field__lookup=value` kwargs:
