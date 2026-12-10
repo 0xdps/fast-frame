@@ -29,12 +29,33 @@ def _chained_load_option(model_class: type, path: str, loader: Any) -> Any:
     return option
 
 
+def _order_clauses(model_class: type, fields: tuple[str, ...] | list[str]) -> list[Any]:
+    """``["-created_at", "id"]`` -> ``[Model.created_at.desc(), Model.id]``."""
+    clauses = []
+    for field in fields:
+        name = field[1:] if field.startswith("-") else field
+        column = getattr(model_class, name, None)
+        if column is None:
+            raise AttributeError(f"{model_class.__name__} has no field {name!r} to order by")
+        clauses.append(column.desc() if field.startswith("-") else column)
+    return clauses
+
+
 class QuerySet(Generic[T]):
-    """Lazy, chainable query builder that acts like a list."""
+    """Lazy, chainable query builder that acts like a list.
+
+    A new QuerySet is ordered by the model's ``Meta.ordering``, if any, until
+    :meth:`order_by` replaces it.
+    """
 
     def __init__(self, model_class: type[T], stmt: Select[tuple[T]] | None = None) -> None:
         self.model_class = model_class
-        self._stmt = stmt if stmt is not None else select(model_class)
+        if stmt is None:
+            stmt = select(model_class)
+            ordering = (getattr(model_class, "_meta", None) or {}).get("ordering") or []
+            if ordering:
+                stmt = stmt.order_by(*_order_clauses(model_class, ordering))
+        self._stmt = stmt
         self._result_cache: list[T] | None = None
 
     @property
@@ -113,16 +134,13 @@ class QuerySet(Generic[T]):
     def order_by(self, *fields: str) -> QuerySet[T]:
         """Order by one or more fields. Prefix with '-' for descending.
 
-        Example: .order_by('-created_at', 'id')
+        Replaces any earlier ordering, including ``Meta.ordering``; with no
+        fields, the result is unordered. Example: ``.order_by('-created_at', 'id')``
         """
         clone = self._clone()
-        for field in fields:
-            if field.startswith("-"):
-                column = getattr(self.model_class, field[1:])
-                clone._stmt = clone._stmt.order_by(column.desc())
-            else:
-                column = getattr(self.model_class, field)
-                clone._stmt = clone._stmt.order_by(column)
+        clone._stmt = clone._stmt.order_by(None)
+        if fields:
+            clone._stmt = clone._stmt.order_by(*_order_clauses(self.model_class, fields))
         return clone
 
     def select_related(self, *fields: str) -> QuerySet[T]:
@@ -345,7 +363,42 @@ class QuerySet(Generic[T]):
         return len(self._fetch_all())
 
     def __getitem__(self, key):
-        return self._fetch_all()[key]
+        """``qs[i]`` and ``qs[start:stop]`` run as ``LIMIT``/``OFFSET`` queries.
+
+        ``qs[i]`` returns one object (``IndexError`` if there's none);
+        ``qs[start:stop]`` returns a new, lazy QuerySet. Already-evaluated
+        querysets, slices with a step, and querysets that already have a
+        limit or offset are sliced in Python. Negative indexes aren't
+        supported, as in Django: they'd need the whole result.
+        """
+        if self._result_cache is not None:
+            return self._result_cache[key]
+        if isinstance(key, bool) or not isinstance(key, (int, slice)):
+            raise TypeError(f"QuerySet indices must be integers or slices, not {type(key).__name__}")
+        if isinstance(key, int):
+            if key < 0:
+                raise ValueError("Negative indexing is not supported.")
+        elif (key.start is not None and key.start < 0) or (key.stop is not None and key.stop < 0):
+            raise ValueError("Negative indexing is not supported.")
+        already_limited = (
+            self._stmt._limit_clause is not None  # pylint: disable=protected-access
+            or self._stmt._offset_clause is not None  # pylint: disable=protected-access
+        )
+        if already_limited or (isinstance(key, slice) and key.step not in (None, 1)):
+            return self._fetch_all()[key]
+
+        if isinstance(key, int):
+            rows = list(self.session.scalars(self._stmt.offset(key).limit(1)).all())
+            if not rows:
+                raise IndexError("QuerySet index out of range")
+            return rows[0]
+        start = key.start or 0
+        clone = self._clone()
+        if start:
+            clone._stmt = clone._stmt.offset(start)
+        if key.stop is not None:
+            clone._stmt = clone._stmt.limit(max(key.stop - start, 0))
+        return clone
 
     def __repr__(self) -> str:
         return f"<QuerySet: {self._fetch_all()!r}>"

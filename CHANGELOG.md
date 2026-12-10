@@ -116,6 +116,20 @@ feature bumps the minor version.
 
 ### Fixed
 
+- ORM `Meta` options that were accepted and silently ignored now take
+  effect: `ordering` is the default order of every QuerySet,
+  `unique_together` creates unique constraints, and `indexes` creates
+  indexes (new `fastframe.models.Index`, plain field-name sequences or
+  dicts). The field option `db_index=True` creates an index; it used to
+  be passed to SQLAlchemy as an unknown argument. `ForeignKey` columns are
+  indexed by default. An unknown field in these options is an error.
+- `order_by()` replaces earlier ordering (including `Meta.ordering`), as
+  in Django, instead of appending to it; `order_by()` with no fields
+  clears it.
+- `qs[i]` and `qs[a:b]` run as `LIMIT`/`OFFSET` queries (`qs[a:b]` returns
+  a lazy QuerySet). They used to load the whole table and slice it in
+  Python.
+
 - `QuerySet.update()` and `QuerySet.delete()` honor `limit()` and
   `offset()` (with `order_by()`). They copied only the filters, so
   `Post.objects.order_by("created_at").limit(100).delete()` deleted every

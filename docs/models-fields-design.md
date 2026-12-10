@@ -181,6 +181,8 @@ class Todo(Model):
         ordering = ["-created_at"]  # default QuerySet ordering
         unique_together = [["user", "slug"]]  # composite unique
         indexes = [
+            Index(fields=["user", "-created_at"]),  # from fastframe.models
+            ("status",),  # a plain sequence of field names works too
             {"fields": ["created_at"], "name": "idx_created"},
         ]
         verbose_name = "Todo Item"
@@ -189,11 +191,18 @@ class Todo(Model):
 
 **Meta options:**
 - `db_table` (required if no `__tablename__`) - table name
-- `ordering` - default order for `Model.objects.all()`
-- `unique_together` - composite unique constraints
-- `indexes` - additional indexes
+- `ordering` - default order of every QuerySet; `order_by()` replaces it
+- `unique_together` - composite unique constraints (`("a", "b")` or a list of them)
+- `indexes` - extra indexes: `Index(fields=[...], name=None, unique=False)`,
+  a sequence of field names, or a dict of `Index` arguments. Prefix a field
+  with `-` for a descending column. Unnamed indexes get `ix_<table>_<columns>`
+  (hashed down to 63 characters if longer).
 - `verbose_name` / `verbose_name_plural` - admin display names
-- `abstract = True` - for abstract base models
+
+Field option `db_index=True` indexes a single column. `ForeignKey` columns
+are indexed by default (pass `db_index=False` to opt out); `unique` and
+primary-key columns already have one. An index or constraint naming an
+unknown field raises `ValueError` when the class is defined.
 
 ---
 

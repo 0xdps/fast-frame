@@ -61,6 +61,7 @@ class Field:
         *,
         primary_key: bool = False,
         unique: bool = False,
+        db_index: bool = False,
         null: bool = False,
         blank: bool = False,
         default: Any = NOT_PROVIDED,
@@ -77,6 +78,7 @@ class Field:
         Args:
             primary_key: Make this field the primary key.
             unique: Add a unique constraint.
+            db_index: Create a database index on this column.
             null: Allow NULL in database (default False).
             blank: Allow empty values in forms (not enforced at DB level).
             default: Python-level default value.
@@ -90,6 +92,7 @@ class Field:
         """
         self.primary_key = primary_key
         self.unique = unique
+        self.db_index = db_index
         self.null = null
         self.blank = blank
         self.default = default
@@ -135,6 +138,8 @@ class Field:
             "nullable": self.null,
             **self.extra_kwargs,
         }
+        if self.db_index and not (self.primary_key or self.unique):
+            kwargs["index"] = True
 
         # Add default if provided
         if self.default is not NOT_PROVIDED:
@@ -555,7 +560,8 @@ class ForeignKey(Field):
                 - "SET_DEFAULT": Set FK to default value
             related_name: Name for reverse relationship on target model.
             to_field: Field on target model to reference (default "id").
-            **kwargs: Additional field options.
+            **kwargs: Additional field options. ``db_index`` defaults to
+                ``True``: reverse lookups and cascades filter on this column.
         """
         # Normalize on_delete to SQLAlchemy format
         valid_options = {
@@ -581,6 +587,7 @@ class ForeignKey(Field):
         # except when the FK is itself the primary key (a one-to-one table
         # keyed by its parent, e.g. ``UserAccess.user_id``).
         kwargs.setdefault("null", not kwargs.get("primary_key", False))
+        kwargs.setdefault("db_index", True)
 
         if on_delete == "SET NULL" and not kwargs["null"]:
             raise ValueError("on_delete='SET NULL' requires null=True")
@@ -622,6 +629,8 @@ class ForeignKey(Field):
         if self.primary_key:
             # A FK primary key is never an auto-incrementing surrogate key.
             kwargs.setdefault("autoincrement", False)
+        if self.db_index and not (self.primary_key or self.unique):
+            kwargs["index"] = True
 
         if self.default is not NOT_PROVIDED:
             kwargs["default"] = self.default
