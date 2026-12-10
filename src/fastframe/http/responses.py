@@ -9,8 +9,8 @@ from __future__ import annotations
 from typing import Any
 
 from fastframe.admin.serializers import serialize_instance
-from fastframe.models.base import Model
-from fastframe.models.manager import QuerySet
+from fastframe_orm.base import Model
+from fastframe_orm.manager import QuerySet
 
 
 def encode_response(value: Any) -> Any:

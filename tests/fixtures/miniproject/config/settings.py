@@ -21,7 +21,6 @@ DATABASE_URL = os.environ.get("DATABASE_URL", "sqlite:///./test.db")
 
 SHELL_AUTO_IMPORT_MODELS = True
 SHELL_IMPORTS = [
-    "from fastframe.db.session import session_scope",
+    "from fastframe.db import session_scope",
 ]
 SHELL_STARTUP = "config/shell_startup.py"
-

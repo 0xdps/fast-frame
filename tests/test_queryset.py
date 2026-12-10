@@ -5,7 +5,7 @@ def test_queryset_order_by_ascending(miniproject_env) -> None:
     """Test ordering results in ascending order."""
     from users.models import User
 
-    from fastframe.db.session import session_scope
+    from fastframe_orm.session import session_scope
 
     with session_scope():
         User.objects.create(email="charlie@example.com", is_active=True)
@@ -21,7 +21,7 @@ def test_queryset_order_by_descending(miniproject_env) -> None:
     """Test ordering results in descending order with '-' prefix."""
     from users.models import User
 
-    from fastframe.db.session import session_scope
+    from fastframe_orm.session import session_scope
 
     with session_scope():
         User.objects.create(email="alice@example.com", is_active=True)
@@ -37,7 +37,7 @@ def test_queryset_order_by_multiple_fields(miniproject_env) -> None:
     """Test ordering by multiple fields."""
     from users.models import User
 
-    from fastframe.db.session import session_scope
+    from fastframe_orm.session import session_scope
 
     with session_scope():
         User.objects.create(email="alice@example.com", is_active=False)
@@ -60,7 +60,7 @@ def test_queryset_limit(miniproject_env) -> None:
     """Test limiting query results."""
     from users.models import User
 
-    from fastframe.db.session import session_scope
+    from fastframe_orm.session import session_scope
 
     with session_scope():
         for i in range(10):
@@ -76,7 +76,7 @@ def test_queryset_offset(miniproject_env) -> None:
     """Test offsetting query results."""
     from users.models import User
 
-    from fastframe.db.session import session_scope
+    from fastframe_orm.session import session_scope
 
     with session_scope():
         for i in range(10):
@@ -91,7 +91,7 @@ def test_queryset_limit_and_offset(miniproject_env) -> None:
     """Test combining limit and offset for pagination."""
     from users.models import User
 
-    from fastframe.db.session import session_scope
+    from fastframe_orm.session import session_scope
 
     with session_scope():
         for i in range(20):
@@ -108,7 +108,7 @@ def test_queryset_chaining(miniproject_env) -> None:
     """Test chaining filter, order_by, limit together."""
     from users.models import User
 
-    from fastframe.db.session import session_scope
+    from fastframe_orm.session import session_scope
 
     with session_scope():
         User.objects.create(email="active1@example.com", is_active=True)
@@ -128,7 +128,7 @@ def test_queryset_exclude(miniproject_env) -> None:
     """Test excluding objects with exclude()."""
     from users.models import User
 
-    from fastframe.db.session import session_scope
+    from fastframe_orm.session import session_scope
 
     with session_scope():
         User.objects.create(email="active@example.com", is_active=True)
@@ -145,7 +145,7 @@ def test_queryset_exclude_accepts_lookups(miniproject_env) -> None:
     """exclude() mirrors filter(): field__lookup kwargs work, not just equality."""
     from users.models import User
 
-    from fastframe.db.session import session_scope
+    from fastframe_orm.session import session_scope
 
     with session_scope():
         User.objects.create(email="active@example.com", is_active=True)
@@ -161,7 +161,7 @@ def test_queryset_exclude_multiple_conditions_are_anded_then_negated(miniproject
     """exclude(a=1, b=2) drops rows matching a=1 AND b=2, not a=1 OR b=2."""
     from users.models import User
 
-    from fastframe.db.session import session_scope
+    from fastframe_orm.session import session_scope
 
     with session_scope():
         User.objects.create(email="active@example.com", is_active=True)
@@ -183,8 +183,8 @@ def test_queryset_exclude_accepts_q_objects(miniproject_env) -> None:
     """exclude() accepts Q() objects, same as filter()."""
     from users.models import User
 
-    from fastframe.db.session import session_scope
     from fastframe.models import Q
+    from fastframe_orm.session import session_scope
 
     with session_scope():
         User.objects.create(email="active@example.com", is_active=True)
@@ -201,7 +201,7 @@ def test_queryset_filter_through_relationship(miniproject_env) -> None:
     from posts.models import Post
     from users.models import User
 
-    from fastframe.db.session import session_scope
+    from fastframe_orm.session import session_scope
 
     with session_scope():
         alice = User.objects.create(email="alice@example.com", is_active=True)
@@ -223,7 +223,7 @@ def test_queryset_exists(miniproject_env) -> None:
     """Test exists() method."""
     from users.models import User
 
-    from fastframe.db.session import session_scope
+    from fastframe_orm.session import session_scope
 
     with session_scope():
         assert not User.objects.exists()
@@ -240,7 +240,7 @@ def test_queryset_list_like_behavior(miniproject_env) -> None:
     """Test that QuerySet acts like a list for backward compatibility."""
     from users.models import User
 
-    from fastframe.db.session import session_scope
+    from fastframe_orm.session import session_scope
 
     with session_scope():
         User.objects.create(email="a@example.com", is_active=True)
@@ -270,7 +270,7 @@ def test_queryset_filter_chaining(miniproject_env) -> None:
     """Test that filter can be chained multiple times."""
     from users.models import User
 
-    from fastframe.db.session import session_scope
+    from fastframe_orm.session import session_scope
 
     with session_scope():
         User.objects.create(email="alice@example.com", is_active=True)
@@ -287,7 +287,7 @@ def test_queryset_lazy_evaluation(miniproject_env) -> None:
     """Test that QuerySet doesn't execute until needed."""
     from users.models import User
 
-    from fastframe.db.session import session_scope
+    from fastframe_orm.session import session_scope
 
     with session_scope():
         User.objects.create(email="test@example.com", is_active=True)

@@ -10,7 +10,7 @@ Thank you for your interest in FastFrame. This project is in early stages; conve
 
 ## Development setup
 
-See [docs/development.md](docs/development.md). After `pip install -e ".[dev]"`, install the format and lint hook with `pre-commit install`.
+See [docs/development.md](docs/development.md). After `pip install -e packages/fastframe-orm -e ".[dev]"`, install the format and lint hook with `pre-commit install`.
 
 ## Pull requests
 

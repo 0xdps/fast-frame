@@ -18,7 +18,7 @@ One of the highest-risk areas for FastFrame is **database session scope**. Djang
 - `session_scope()` — context manager for shell/tests/scripts. Commits on clean exit, rolls back on exception.
 - `begin_session()` / `end_session()` — lower-level pair used by the HTTP middleware and `manage.py shell` to bind/unbind a session around a longer-lived block with custom commit logic.
 
-Implemented in `fastframe/db/session.py`.
+Implemented in `fastframe_orm/session.py` (the `fastframe-orm` package).
 
 ## HTTP requests (sync)
 

@@ -5,7 +5,7 @@ from pathlib import Path
 from types import ModuleType
 
 from fastframe.core.apps import AppsRegistry
-from fastframe.models.base import Model
+from fastframe_orm.base import Model
 
 
 class ShellStartupError(RuntimeError):

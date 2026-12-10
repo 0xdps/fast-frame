@@ -8,9 +8,9 @@ from contextlib import contextmanager
 import pytest
 from sqlalchemy.exc import IntegrityError
 
-from fastframe.db.session import session_scope
 from fastframe.models import Index, Model, QuerySet, fields
-from fastframe.models.options import MAX_NAME_LENGTH, constraint_name
+from fastframe_orm.options import MAX_NAME_LENGTH, constraint_name
+from fastframe_orm.session import session_scope
 
 
 class Shelf(Model):
@@ -36,7 +36,7 @@ class Volume(Model):
 
 @pytest.fixture
 def db(miniproject_env):
-    from fastframe.db.engine import get_engine
+    from fastframe_orm.engine import get_engine
 
     Model.metadata.create_all(bind=get_engine(), tables=[Shelf.__table__, Volume.__table__])
     with session_scope():
@@ -53,7 +53,7 @@ def db(miniproject_env):
 def _statements():
     from sqlalchemy import event
 
-    from fastframe.db.engine import get_engine
+    from fastframe_orm.engine import get_engine
 
     seen: list[str] = []
 
@@ -93,7 +93,7 @@ def test_meta_indexes_become_real_indexes():
 def test_indexes_exist_in_the_database(db):
     from sqlalchemy import inspect
 
-    from fastframe.db.engine import get_engine
+    from fastframe_orm.engine import get_engine
 
     names = {ix["name"] for ix in inspect(get_engine()).get_indexes("ms_volumes")}
     assert {"ix_ms_volumes_year", "ix_ms_volumes_title_year", "ix_ms_volumes_shelf_id_year"} <= names

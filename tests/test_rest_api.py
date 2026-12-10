@@ -17,8 +17,8 @@ from fastframe.admin.site import AdminSite
 from fastframe.api import get_rest_api_router, get_rest_auth_router
 from fastframe.contrib.auth.models import User
 from fastframe.contrib.auth.tokens import Token  # noqa: F401 - import registers the table
-from fastframe.db.session import session_scope
 from fastframe.models import Model, fields
+from fastframe_orm.session import session_scope
 
 # ----------------------------------------------------------------------
 # Module-level models (created once)
@@ -70,7 +70,7 @@ def app(miniproject_env, monkeypatch):
     monkeypatch.setattr("fastframe.admin.api.admin_site", test_site)
     ensure_audit_log_registered()
 
-    from fastframe.db.engine import get_engine
+    from fastframe_orm.engine import get_engine
 
     Model.metadata.create_all(bind=get_engine())
 
@@ -133,9 +133,9 @@ def test_obtain_token_for_inactive_user_still_issues_but_cannot_authenticate(cli
 
 def test_revoke_token(client):
     _create_user()
-    token = client.post(
-        "/api/auth/token", json={"username": "alice", "password": "s3cret-pass"}
-    ).json()["data"]["token"]
+    token = client.post("/api/auth/token", json={"username": "alice", "password": "s3cret-pass"}).json()["data"][
+        "token"
+    ]
 
     resp = client.get("/api/v1/restwidget", headers={"Authorization": f"Bearer {token}"})
     assert resp.status_code == 200
@@ -158,9 +158,7 @@ def test_revoke_unknown_token_404(client):
 
 
 def _auth_headers(client, username="alice", password="s3cret-pass") -> dict:
-    token = client.post(
-        "/api/auth/token", json={"username": username, "password": password}
-    ).json()["data"]["token"]
+    token = client.post("/api/auth/token", json={"username": username, "password": password}).json()["data"]["token"]
     return {"Authorization": f"Bearer {token}"}
 
 
@@ -187,15 +185,11 @@ def test_create_update_delete_via_token(client):
     _create_user()
     headers = _auth_headers(client)
 
-    create_resp = client.post(
-        "/api/v1/restwidget", json={"name": "Bolt", "stock": 10}, headers=headers
-    )
+    create_resp = client.post("/api/v1/restwidget", json={"name": "Bolt", "stock": 10}, headers=headers)
     assert create_resp.status_code == 201
     widget_id = create_resp.json()["data"]["id"]
 
-    update_resp = client.put(
-        f"/api/v1/restwidget/{widget_id}", json={"stock": 5}, headers=headers
-    )
+    update_resp = client.put(f"/api/v1/restwidget/{widget_id}", json={"stock": 5}, headers=headers)
     assert update_resp.status_code == 200
     assert update_resp.json()["data"]["stock"] == 5
 
@@ -240,9 +234,9 @@ def test_create_via_token_writes_audit_log(client):
 def test_update_via_token_writes_diff(client):
     _create_user()
     headers = _auth_headers(client)
-    widget_id = client.post(
-        "/api/v1/restwidget", json={"name": "Screw", "stock": 1}, headers=headers
-    ).json()["data"]["id"]
+    widget_id = client.post("/api/v1/restwidget", json={"name": "Screw", "stock": 1}, headers=headers).json()["data"][
+        "id"
+    ]
 
     with session_scope():
         for entry in list(AuditLog.objects.filter(model_name="RestWidget")):
@@ -259,9 +253,9 @@ def test_update_via_token_writes_diff(client):
 def test_delete_via_token_writes_audit_log_with_snapshot(client):
     _create_user()
     headers = _auth_headers(client)
-    widget_id = client.post(
-        "/api/v1/restwidget", json={"name": "Washer", "stock": 7}, headers=headers
-    ).json()["data"]["id"]
+    widget_id = client.post("/api/v1/restwidget", json={"name": "Washer", "stock": 7}, headers=headers).json()["data"][
+        "id"
+    ]
 
     with session_scope():
         for entry in list(AuditLog.objects.filter(model_name="RestWidget", action="create")):
@@ -305,9 +299,7 @@ def test_readonly_field_ignored_on_update(client):
     _create_user()
     headers = _auth_headers(client)
 
-    widget_id = client.post(
-        "/api/v1/lockedwidget", json={"name": "thing"}, headers=headers
-    ).json()["data"]["id"]
+    widget_id = client.post("/api/v1/lockedwidget", json={"name": "thing"}, headers=headers).json()["data"]["id"]
 
     resp = client.put(
         f"/api/v1/lockedwidget/{widget_id}",

@@ -5,8 +5,8 @@ from typing import Any, Generic, TypeVar
 from sqlalchemy import func, select
 from sqlalchemy.sql import Select
 
-from fastframe.db.session import get_current_session
-from fastframe.models.exceptions import DoesNotExist, MultipleObjectsReturned
+from fastframe_orm.exceptions import DoesNotExist, MultipleObjectsReturned
+from fastframe_orm.session import get_current_session
 
 T = TypeVar("T")
 
@@ -90,7 +90,7 @@ class QuerySet(Generic[T]):
             - isnull: field is NULL
             - startswith, istartswith, endswith, iendswith: string matching
         """
-        from fastframe.models.query import Q, lookup_expr, resolve_value
+        from fastframe_orm.query import Q, lookup_expr, resolve_value
 
         clone = self._clone()
 
@@ -116,7 +116,7 @@ class QuerySet(Generic[T]):
         """
         from sqlalchemy import and_, not_
 
-        from fastframe.models.query import Q, lookup_expr, resolve_value
+        from fastframe_orm.query import Q, lookup_expr, resolve_value
 
         clone = self._clone()
 
@@ -272,7 +272,7 @@ class QuerySet(Generic[T]):
         """
         from sqlalchemy import update as sa_update
 
-        from fastframe.models.query import resolve_value
+        from fastframe_orm.query import resolve_value
 
         resolved = {key: resolve_value(value, self.model_class) for key, value in kwargs.items()}
         stmt = self._restrict_to_matches(sa_update(self.model_class).values(**resolved))

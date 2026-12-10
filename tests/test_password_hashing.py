@@ -51,9 +51,9 @@ def test_malformed_or_foreign_hashes_never_verify(encoded):
 @pytest.fixture
 def user_model(miniproject_env):
     from fastframe.contrib.auth.models import User
-    from fastframe.db.engine import get_engine
-    from fastframe.db.session import session_scope
     from fastframe.models import Model
+    from fastframe_orm.engine import get_engine
+    from fastframe_orm.session import session_scope
 
     Model.metadata.create_all(bind=get_engine())
     with session_scope():
@@ -62,7 +62,7 @@ def user_model(miniproject_env):
 
 
 def _stored_hash(user_model, username: str) -> str:
-    from fastframe.db.session import session_scope
+    from fastframe_orm.session import session_scope
 
     with session_scope():
         return user_model.objects.get(username=username).password
@@ -70,7 +70,7 @@ def _stored_hash(user_model, username: str) -> str:
 
 def test_login_upgrades_a_weaker_hash(user_model, monkeypatch):
     from fastframe.contrib.auth import authenticate
-    from fastframe.db.session import session_scope
+    from fastframe_orm.session import session_scope
 
     with session_scope():
         user = user_model(username="old", email="old@example.com")
@@ -91,7 +91,7 @@ def test_login_upgrades_a_weaker_hash(user_model, monkeypatch):
 
 def test_login_leaves_a_current_hash_alone(user_model):
     from fastframe.contrib.auth import authenticate
-    from fastframe.db.session import session_scope
+    from fastframe_orm.session import session_scope
 
     with session_scope():
         user = user_model(username="cur", email="cur@example.com")

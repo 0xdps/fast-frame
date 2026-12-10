@@ -11,9 +11,9 @@ from fastapi.responses import JSONResponse
 from fastframe.core.apps import AppsRegistry
 from fastframe.core.bootstrap import bootstrap, get_apps_registry
 from fastframe.core.settings import load_settings
-from fastframe.db.session import begin_session, end_session
 from fastframe.http.discovery import discover_api_routers
-from fastframe.models.exceptions import DoesNotExist, MultipleObjectsReturned
+from fastframe_orm.exceptions import DoesNotExist, MultipleObjectsReturned
+from fastframe_orm.session import begin_session, end_session
 
 
 def _include_urlconf_routers(app: FastAPI, settings_module: str | None) -> None:

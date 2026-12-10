@@ -100,7 +100,7 @@ def get_admin_auth_router() -> APIRouter:
         from fastframe.contrib.auth.access import can_access_admin
         from fastframe.contrib.auth.dependencies import snapshot_user
         from fastframe.core.ratelimit import enforce_login_rate_limit, record_login_success
-        from fastframe.db.session import session_scope
+        from fastframe_orm.session import session_scope
 
         username = str(body.get("username", ""))
         password = str(body.get("password", ""))

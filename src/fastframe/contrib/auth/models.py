@@ -181,7 +181,7 @@ class User(Model):
                 seeding fixtures/tests with intentionally weak passwords.
 
         Raises:
-            fastframe.models.exceptions.ValidationError: If ``validate`` and
+            fastframe_orm.exceptions.ValidationError: If ``validate`` and
                 the password doesn't meet the minimum policy.
         """
         if validate:

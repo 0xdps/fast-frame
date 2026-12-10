@@ -8,13 +8,13 @@ from alembic.config import Config
 
 from fastframe.core.bootstrap import bootstrap, get_apps_registry
 from fastframe.core.settings import load_settings
-from fastframe.db.engine import get_engine
 from fastframe.migrations.ownership import group_operations, table_owners
 from fastframe.migrations.paths import (
     app_migration_dirs,
     get_script_location,
     get_version_locations,
 )
+from fastframe_orm.engine import get_engine
 
 
 def build_alembic_config(settings_module: str | None = None) -> Config:

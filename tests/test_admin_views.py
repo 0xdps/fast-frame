@@ -18,14 +18,14 @@ from fastapi.testclient import TestClient
 from fastframe.admin import get_admin_auth_router, get_admin_router
 from fastframe.contrib.auth.models import User
 from fastframe.contrib.auth.views import get_auth_router
-from fastframe.db.session import session_scope
+from fastframe_orm.session import session_scope
 
 
 @pytest.fixture
 def app(miniproject_env):
     """FastAPI app with the admin UI shell + both login routers mounted."""
-    from fastframe.db.engine import get_engine
     from fastframe.models import Model
+    from fastframe_orm.engine import get_engine
 
     # miniproject's INSTALLED_APPS/migrations don't include fastframe.contrib.auth,
     # so create the User table ourselves (mirrors tests/test_admin_api.py).

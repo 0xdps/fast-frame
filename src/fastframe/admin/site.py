@@ -135,7 +135,7 @@ class ModelAdmin:
         if not hasattr(self.model, "_meta"):
             return []
 
-        from fastframe.models.fields import ForeignKey
+        from fastframe_orm.fields import ForeignKey
 
         select_related = []
         for field in self.model._meta.get("fields", {}).values():

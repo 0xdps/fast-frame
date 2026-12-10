@@ -29,13 +29,13 @@ from fastframe.contrib.auth.tokens import Token  # noqa: F401 - registers the ta
 from fastframe.core.apps import AppConfig, AppsRegistry
 from fastframe.core.checks import run_checks
 from fastframe.core.ratelimit import reset_rate_limiters
-from fastframe.db.session import session_scope
 from fastframe.models import Model
+from fastframe_orm.session import session_scope
 
 
 @pytest.fixture
 def db(miniproject_env):
-    from fastframe.db.engine import get_engine
+    from fastframe_orm.engine import get_engine
 
     ensure_audit_log_registered()
     Model.metadata.create_all(bind=get_engine())
@@ -99,7 +99,7 @@ def test_access_is_loaded_with_the_user(db):
     """``user.access`` comes back in the same query (LEFT JOIN), not lazily."""
     from sqlalchemy import event
 
-    from fastframe.db.engine import get_engine
+    from fastframe_orm.engine import get_engine
 
     user_id = _make_user("eager", superuser=True, admin=True)
     statements: list[str] = []

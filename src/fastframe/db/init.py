@@ -3,8 +3,8 @@ from __future__ import annotations
 import importlib
 
 from fastframe.core.apps import AppsRegistry
-from fastframe.db.engine import get_engine
-from fastframe.models.base import Model
+from fastframe_orm.base import Model
+from fastframe_orm.engine import get_engine
 
 
 def import_app_models(registry: AppsRegistry) -> None:

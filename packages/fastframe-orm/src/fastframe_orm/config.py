@@ -5,7 +5,7 @@ in one of two ways, in this order:
 
 1. :func:`configure`, called by the program (standalone use)::
 
-       from fastframe.models import configure
+       from fastframe_orm import configure
        configure("postgresql+psycopg://app@localhost/app")
 
 2. A *provider* registered with :func:`set_config_provider`, asked each
@@ -109,9 +109,7 @@ def get_config() -> DatabaseConfig:
     """
     config = _config if _config is not None else (_provider() if _provider is not None else None)
     if config is None or not config.url:
-        raise ConfigurationError(
-            "The database isn't configured. Call fastframe.models.configure('<database url>') first."
-        )
+        raise ConfigurationError("The database isn't configured. Call fastframe_orm.configure('<database url>') first.")
     return config
 
 
@@ -149,8 +147,8 @@ def reset() -> None:
 
 
 def _dispose() -> None:
-    from fastframe.db.engine import reset_engine
-    from fastframe.db.session import reset_session_factory
+    from fastframe_orm.engine import reset_engine
+    from fastframe_orm.session import reset_session_factory
 
     reset_session_factory()
     reset_engine()

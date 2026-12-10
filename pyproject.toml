@@ -24,10 +24,10 @@ classifiers = [
 dependencies = [
     "fastapi>=0.115.0",
     "uvicorn[standard]>=0.32.0",
+    "fastframe-orm==0.1.3",  # packages/fastframe-orm, released in lockstep
     "sqlalchemy>=2.0.36",
     "alembic>=1.14.0",
     "python-dotenv>=1.0.1",
-    "uuid-utils>=0.9.0; python_version < '3.14'",  # UUID v7 support
 ]
 
 [project.optional-dependencies]
@@ -85,15 +85,19 @@ select = ["E", "F", "I", "UP", "B"]
 # route code, e.g. `Depends(pagination)`). Not a real bug here.
 ignore = ["B008"]
 
+[tool.ruff.lint.isort]
+known-first-party = ["fastframe", "fastframe_orm"]
+
 [tool.ruff.lint.per-file-ignores]
 "src/fastframe/project_template/**" = ["E501"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src", "."]
+pythonpath = ["src", "packages/fastframe-orm/src", "."]
 addopts = "-ra"
 
 [tool.mypy]
 python_version = "3.11"
 strict = true
-packages = ["fastframe"]
+packages = ["fastframe", "fastframe_orm"]
+mypy_path = ["src", "packages/fastframe-orm/src"]

@@ -5,10 +5,10 @@ from logging.config import fileConfig
 from alembic import context
 
 from fastframe.core.bootstrap import bootstrap, get_apps_registry
-from fastframe.db.engine import get_engine
 from fastframe.db.init import import_app_models
 from fastframe.migrations.paths import get_version_locations
-from fastframe.models.base import Model
+from fastframe_orm.base import Model
+from fastframe_orm.engine import get_engine
 
 config = context.config
 

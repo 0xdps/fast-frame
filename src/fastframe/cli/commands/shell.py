@@ -4,9 +4,9 @@ import argparse
 
 from fastframe.core.bootstrap import bootstrap
 from fastframe.db.init import import_app_models
-from fastframe.db.session import begin_session, end_session
 from fastframe.shell.context import ShellStartupError, build_shell_namespace
 from fastframe.shell.interfaces import ShellInterfaceError, resolve_shell_interface, run_shell
+from fastframe_orm.session import begin_session, end_session
 
 
 def add_arguments(parser: argparse.ArgumentParser) -> None:

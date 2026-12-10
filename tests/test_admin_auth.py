@@ -34,8 +34,8 @@ def client(auth_admin_app):
 
 
 def _reset_users() -> None:
-    from fastframe.db.engine import get_engine
-    from fastframe.db.session import session_scope
+    from fastframe_orm.engine import get_engine
+    from fastframe_orm.session import session_scope
 
     Model.metadata.create_all(bind=get_engine())
     with session_scope():
@@ -44,7 +44,7 @@ def _reset_users() -> None:
 
 
 def _create_admin_user(username="admin", password="s3cret-pass", can_access_admin=True):
-    from fastframe.db.session import session_scope
+    from fastframe_orm.session import session_scope
 
     with session_scope():
         user = User(username=username, email=f"{username}@example.com", password="")

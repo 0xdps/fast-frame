@@ -13,13 +13,13 @@ from fastapi.testclient import TestClient
 from fastframe.contrib.auth.dependencies import login_required, permission_required
 from fastframe.contrib.auth.models import User
 from fastframe.contrib.auth.views import get_auth_router
-from fastframe.db.session import session_scope
 from fastframe.models import Model
+from fastframe_orm.session import session_scope
 
 
 @pytest.fixture
 def app(miniproject_env):
-    from fastframe.db.engine import get_engine
+    from fastframe_orm.engine import get_engine
 
     Model.metadata.create_all(bind=get_engine())
 

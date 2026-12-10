@@ -7,12 +7,13 @@ This document describes the **FastFrame framework repository** ([0xdps/fast-fram
 ```text
 fast-frame/
 ├── README.md, LICENSE, CONTRIBUTING.md, CHANGELOG.md, SECURITY.md
-├── pyproject.toml
+├── pyproject.toml           # the fast-frame distribution
 ├── docs/                    # product & technical documentation (this file included)
 ├── docs/adr/                # architecture decision records
 ├── .github/                 # issue/PR templates, CI workflow
 ├── examples/
 │   └── todo_app/            # real end-to-end app built with the v0.1 loop
+├── packages/fastframe-orm/  # the ORM, its own distribution (see below)
 ├── src/fastframe/           # the framework package (see below)
 └── tests/                   # framework's own test suite + integration fixture
 ```
@@ -42,17 +43,11 @@ src/fastframe/
 │   └── asgi.py                 # get_asgi_application(), session middleware,
 │                                # DoesNotExist/MultipleObjectsReturned handlers
 ├── db/
-│   ├── config.py               # configure(), DatabaseConfig (ORM, framework-free)
-│   ├── engine.py               # get_engine() from the configured URL
-│   ├── session.py              # get_session, session_scope, begin/end_session
-│   ├── settings_provider.py    # FastFrame glue: ORM config from project settings
+│   ├── __init__.py             # installs the settings provider; re-exports sessions
+│   ├── settings_provider.py    # ORM configuration from project settings
 │   └── init.py                 # create_tables() (dev/test convenience)
 ├── models/
-│   ├── base.py                  # Model (DeclarativeBase) with `objects`, save/delete
-│   ├── fields.py                # declarative fields (CharField, ForeignKey, ...)
-│   ├── manager.py               # Manager + QuerySet (filter/exclude/order_by/...)
-│   ├── query.py                 # Q(), F(), lookups
-│   └── exceptions.py            # DoesNotExist, MultipleObjectsReturned
+│   └── __init__.py              # the public models API: re-exports fastframe_orm
 ├── admin/                       # opt-in Tailwind UI + /api/admin
 ├── api/                         # opt-in token CRUD at /api/v1
 ├── contrib/auth/                # User, Group, session auth
@@ -70,15 +65,42 @@ src/fastframe/
     └── tests/                    # conftest.py (project_env, client fixtures), test_health.py
 ```
 
+## ORM package layout (`packages/fastframe-orm/`)
+
+The ORM is a separate distribution, `fastframe-orm`, that depends only on
+SQLAlchemy. `fast-frame` depends on it and pins the same version. Projects
+import it as `fastframe.models`; on its own it is `fastframe_orm`.
+
+```text
+packages/fastframe-orm/
+├── pyproject.toml, README.md, LICENSE
+└── src/fastframe_orm/
+    ├── __init__.py          # public API: Model, fields, Q, F, configure, session_scope, ...
+    ├── config.py            # configure(), DatabaseConfig, set_config_provider()
+    ├── engine.py            # get_engine() from the configured URL
+    ├── session.py           # current session (ContextVar), session_scope, atomic
+    ├── base.py              # Model (DeclarativeBase) with `objects`, save/delete
+    ├── fields.py            # declarative fields (CharField, ForeignKey, ...)
+    ├── manager.py           # Manager + QuerySet (filter/exclude/order_by/...)
+    ├── query.py             # Q(), F(), lookups
+    ├── options.py           # Meta.indexes / unique_together -> constraints
+    └── exceptions.py        # DoesNotExist, MultipleObjectsReturned, ValidationError
+```
+
+`fastframe_orm` never imports `fastframe`; `tests/test_orm_standalone.py`
+enforces this.
+
 Module boundaries to preserve:
 
 - **cli** — entrypoints and command dispatch only; delegates real work to other modules.
 - **core** — settings loading, app registry, lifecycle (`bootstrap`), checks.
 - **http** — FastAPI/ASGI wiring only.
-- **db / models / migrations** — the data layer.
+- **fastframe_orm** — the ORM: models, queries, sessions. Imports only the stdlib and SQLAlchemy.
+- **db / models** — FastFrame's thin layer over `fastframe_orm`: settings, app models.
+- **migrations** — Alembic integration.
 - **project_template** — what gets copied into a *generated user project*; not imported by the framework itself at runtime.
 
-`conf/global_settings.py` holds defaults. `core/settings.py` loads the project settings module. `fastframe.contrib.auth` and `models/fields.py` exist. Earlier drafts of this file said they did not. App `manage.py` commands are loaded by `cli/discovery.py`.
+`conf/global_settings.py` holds defaults. `core/settings.py` loads the project settings module. `fastframe.contrib.auth` and `fastframe_orm/fields.py` exist. Earlier drafts of this file said they did not. App `manage.py` commands are loaded by `cli/discovery.py`.
 
 ## Naming
 

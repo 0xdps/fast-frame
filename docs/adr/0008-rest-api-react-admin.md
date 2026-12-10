@@ -75,7 +75,7 @@ from pydantic import BaseModel
 from typing import Any, Optional
 
 from fastframe.admin.site import admin_site
-from fastframe.db.session import get_session
+from fastframe.db import get_session
 
 router = APIRouter(prefix="/api/admin", tags=["admin-api"])
 
@@ -156,7 +156,7 @@ async def list_instances(
     model_admin = admin_site.get_model_admin(model)
 
     # Set session context
-    from fastframe.db.session import _session_ctx
+    from fastframe_orm.session import _session_ctx
 
     _session_ctx.set(session)
 
@@ -213,7 +213,7 @@ async def get_instance(
     """Get a single instance."""
     model = _find_model_by_name(model_name)
 
-    from fastframe.db.session import _session_ctx
+    from fastframe_orm.session import _session_ctx
 
     _session_ctx.set(session)
 
@@ -247,7 +247,7 @@ async def create_instance(
     if not model_admin.has_add_permission:
         raise HTTPException(403, "Permission denied")
 
-    from fastframe.db.session import _session_ctx
+    from fastframe_orm.session import _session_ctx
 
     _session_ctx.set(session)
 
@@ -283,7 +283,7 @@ async def update_instance(
     if not model_admin.has_change_permission:
         raise HTTPException(403, "Permission denied")
 
-    from fastframe.db.session import _session_ctx
+    from fastframe_orm.session import _session_ctx
 
     _session_ctx.set(session)
 
@@ -324,7 +324,7 @@ async def delete_instance(
     if not model_admin.has_delete_permission:
         raise HTTPException(403, "Permission denied")
 
-    from fastframe.db.session import _session_ctx
+    from fastframe_orm.session import _session_ctx
 
     _session_ctx.set(session)
 

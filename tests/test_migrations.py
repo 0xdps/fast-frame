@@ -8,7 +8,7 @@ from pathlib import Path
 def test_migrate_applies_users_table(miniproject_env, miniproject_path: Path) -> None:
     from users.models import User
 
-    from fastframe.db.session import session_scope
+    from fastframe_orm.session import session_scope
 
     with session_scope():
         User.objects.create(email="migrated@example.com")

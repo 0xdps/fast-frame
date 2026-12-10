@@ -64,15 +64,10 @@ def test_framework_tables_are_not_assigned_to_the_first_app() -> None:
     assert groups[1][1] == [todo]
 
 
-def test_makemigrations_writes_new_model_into_its_own_app(
-    miniproject_env, miniproject_path: Path, monkeypatch
-) -> None:
+def test_makemigrations_writes_new_model_into_its_own_app(miniproject_env, miniproject_path: Path, monkeypatch) -> None:
     notes = miniproject_path / "notes"
     versions = notes / "migrations" / "versions"
-    users_before = {
-        path.name
-        for path in (miniproject_path / "users" / "migrations" / "versions").glob("*.py")
-    }
+    users_before = {path.name for path in (miniproject_path / "users" / "migrations" / "versions").glob("*.py")}
     try:
         notes.mkdir()
         (notes / "__init__.py").write_text("")
@@ -115,14 +110,11 @@ def test_makemigrations_writes_new_model_into_its_own_app(
         assert "create_table('notes'" in text
         assert "create_table('posts'" not in text
         assert "create_table('users'" not in text
-        users_after = {
-            path.name
-            for path in (miniproject_path / "users" / "migrations" / "versions").glob("*.py")
-        }
+        users_after = {path.name for path in (miniproject_path / "users" / "migrations" / "versions").glob("*.py")}
         assert users_after == users_before
     finally:
         shutil.rmtree(notes, ignore_errors=True)
-        from fastframe.models.base import Model
+        from fastframe_orm.base import Model
 
         table = Model.metadata.tables.get("notes")
         if table is not None:

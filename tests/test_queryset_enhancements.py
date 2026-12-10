@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from fastframe.models import F, Q
-from fastframe.models.query import _apply_lookup
+from fastframe_orm.query import _apply_lookup
 
 
 def test_q_object_creation():
@@ -48,7 +48,7 @@ def test_q_object_not():
 def test_q_object_complex():
     """Q object complex combinations."""
     # (published=True AND featured=True) OR author="Alice"
-    q = (Q(published=True, featured=True) | Q(author="Alice"))
+    q = Q(published=True, featured=True) | Q(author="Alice")
 
     assert q.connector == "OR"
     assert len(q.children) == 2

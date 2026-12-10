@@ -48,6 +48,9 @@ of CRUD workflows: `Q()`/`F()` and Django-style field lookups,
 create/update/delete, `get_or_create()`/`update_or_create()`,
 `values()`/`values_list()`, `only()`/`defer()`, and an `atomic()`
 transaction helper — see [docs/orm-features.md](docs/orm-features.md).
+It is also its own package, [`fastframe-orm`](packages/fastframe-orm/README.md),
+which needs only SQLAlchemy: use it in scripts or other frameworks without
+FastFrame.
 
 Background jobs are an optional Celery app
 ([docs/tasks.md](docs/tasks.md)). See [docs/roadmap.md](docs/roadmap.md).
@@ -137,3 +140,4 @@ MIT — see [LICENSE](LICENSE).
 
 - Repository: [github.com/0xdps/fast-frame](https://github.com/0xdps/fast-frame)
 - PyPI distribution: **fast-frame** (`pip install fast-frame`). The import and the `fastframe` command use the name `fastframe`.
+- The ORM on its own: **fastframe-orm** (`pip install fastframe-orm`), imported as `fastframe_orm`.
