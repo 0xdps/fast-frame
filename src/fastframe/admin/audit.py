@@ -70,6 +70,8 @@ class AuditLogAdmin(ModelAdmin):
 
     list_display = ["created_at", "username", "action", "model_name", "object_repr", "source"]
     list_filter = ["action", "model_name", "source"]
+    # Record pages filter the log by object for their History panel.
+    filter_fields = ["object_id"]
     search_fields = ["username", "model_name", "object_repr"]
     ordering = ["-created_at"]
 

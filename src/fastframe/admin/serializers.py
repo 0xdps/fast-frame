@@ -327,7 +327,7 @@ def model_schema(model: type[Model], model_admin: Any = None, user: Any = None) 
     if model_admin is not None:
         result["listDisplay"] = model_admin.get_list_display()
         result["searchFields"] = model_admin.search_fields
-        result["listFilter"] = model_admin.list_filter
+        result["listFilter"] = model_admin.get_list_filter()
         result["listPerPage"] = model_admin.list_per_page
         result["showInNavigation"] = bool(model_admin.show_in_navigation)
         nav_group = getattr(model_admin, "nav_group", None)

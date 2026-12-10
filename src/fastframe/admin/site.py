@@ -32,7 +32,11 @@ class ModelAdmin:
     # Display configuration
     list_display: list[str] = []  # Fields to show in list view
     list_display_links: list[str] | None = None  # Clickable fields (defaults to first)
-    list_filter: list[str] = []  # Fields to filter by
+    list_filter: list[str] = []  # Fields to filter by (list page controls + list API query params)
+    #: Extra fields clients may filter on through the list API, without a
+    #: control on the list page (e.g. the audit log's ``object_id``). Only
+    #: names in ``list_filter`` or here are accepted as filters.
+    filter_fields: list[str] = []
     search_fields: list[str] = []  # Fields to search in
     ordering: list[str] | None = None  # Default ordering (uses model Meta if None)
 
@@ -141,6 +145,27 @@ class ModelAdmin:
                     select_related.append(rel_name)
 
         return select_related
+
+    def get_list_filter(self) -> list[str]:
+        """``list_filter`` without write-only fields: the list page's controls."""
+        allowed = set(self.get_filter_fields())
+        return [name for name in self.list_filter if name in allowed]
+
+    def get_filter_fields(self) -> list[str]:
+        """Field names a client may filter the list endpoint on.
+
+        ``list_filter`` plus ``filter_fields``, limited to real, non-secret
+        fields: write-only fields (``password``) are never filterable, since
+        a filter on them is an oracle for their value.
+        """
+        model_fields = self.model._meta.get("fields", {})
+        allowed: list[str] = []
+        for name in [*self.list_filter, *self.filter_fields]:
+            field = model_fields.get(name)
+            if field is None or getattr(field, "write_only", False) or name in allowed:
+                continue
+            allowed.append(name)
+        return allowed
 
     def get_list_display(self) -> list[str]:
         """Get fields to display in list view.

@@ -14,6 +14,19 @@ feature bumps the minor version.
 
 ### Security
 
+- **List filters are an allow-list.** The admin and REST list endpoints
+  used to turn every query parameter into an ORM filter, including
+  relationship paths and lookups, so any model with a foreign key to
+  `User` exposed a password-hash oracle
+  (`?author__password__startswith=…`). They now accept only names in
+  `ModelAdmin.list_filter` or the new `ModelAdmin.filter_fields`, as plain
+  field names; anything else is a `400`. Write-only fields are never
+  filterable or sortable, and are left out of the filter drawer.
+- `/choices/{field}` no longer searches write-only fields (it searched
+  `password`), and needs add or change permission on the resource.
+- `contains`/`startswith`/`endswith`/`iexact` lookups (and their `i`
+  forms) escape `%` and `_`, so they match literally, as in Django.
+
 - **Privilege escalation through the REST and admin APIs.** Any active
   user with an API token could write their own `user_data` (making
   themselves superuser and admin), overwrite another user's password hash,

@@ -231,7 +231,7 @@ def _build_crud_router(
         # Field filters: any query param matching a field (supports __lookups).
         # The list page only offers the fields named in list_filter.
         filter_kwargs: dict[str, Any] = {}
-        for key, value in _active_filters(model, request).items():
+        for key, value in _active_filters(model_admin, request).items():
             filter_kwargs.update(_expand_typed_filter(model, key, value))
         if filter_kwargs:
             qs = qs.filter(**filter_kwargs)
@@ -242,7 +242,12 @@ def _build_crud_router(
         from fastframe.models.fields import ManyToManyField
 
         sort_field_obj = model._meta["fields"].get(sortField) if sortField else None
-        sortable = sort_field_obj is not None and not isinstance(sort_field_obj, ManyToManyField)
+        # Sorting on a secret (write-only) field would leak its ordering.
+        sortable = (
+            sort_field_obj is not None
+            and not isinstance(sort_field_obj, ManyToManyField)
+            and not getattr(sort_field_obj, "write_only", False)
+        )
         if sortField and sortable:
             qs = qs.order_by(f"-{sortField}" if sortOrder.upper() == "DESC" else sortField)
         else:
@@ -282,9 +287,9 @@ def _build_crud_router(
         if not model_admin.get_has_view_permission(current_user):
             raise HTTPException(status_code=403, detail="Permission denied")
 
-        active = _active_filters(model, request)
+        active = _active_filters(model_admin, request)
         described = []
-        for name in model_admin.list_filter:
+        for name in model_admin.get_list_filter():
             field = model._meta["fields"].get(name)
             if field is None:
                 continue
@@ -304,10 +309,19 @@ def _build_crud_router(
         session=Depends(_admin_session),
         current_user: Any = Depends(auth_dependency),
     ) -> dict[str, Any]:
-        """Return {value, label} options for a ForeignKey field."""
+        """Return {value, label} options for a ForeignKey field.
+
+        The dropdown only exists on create/edit forms, so this needs add or
+        change permission on ``resource`` (not just view). It lists the
+        target's labels without the target's own view permission — a form
+        must be able to show "author" choices to someone who can't browse
+        users — but it only searches non-secret text fields.
+        """
         _session_ctx.set(session)
         model, model_admin = _find_resource(resource)
-        if not model_admin.get_has_view_permission(current_user):
+        if not model_admin.get_has_view_permission(current_user) or not (
+            model_admin.get_has_add_permission(current_user) or model_admin.get_has_change_permission(current_user)
+        ):
             raise HTTPException(status_code=403, detail="Permission denied")
 
         field = model._meta["fields"].get(field_name)
@@ -326,6 +340,7 @@ def _build_crud_router(
                 Q(**{f"{name}__icontains": q})
                 for name, fld in target_model._meta["fields"].items()
                 if fld.__class__.__name__ in ("CharField", "TextField", "EmailField")
+                and not getattr(fld, "write_only", False)
             ]
             if q_objs:
                 combined = q_objs[0]
@@ -714,13 +729,38 @@ _NUMBER_FIELDS = {
 _DATE_SHORTCUTS = ("today", "week", "month", "year")
 
 
-def _active_filters(model: type, request: Request) -> dict[str, str]:
-    reserved = {"page", "perPage", "sortField", "sortOrder", "q"}
+_RESERVED_LIST_PARAMS = frozenset({"page", "perPage", "sortField", "sortOrder", "q"})
+
+
+def _active_filters(model_admin: Any, request: Request) -> dict[str, str]:
+    """The request's filters, restricted to the admin's allowed filter fields.
+
+    Only plain names from ``ModelAdmin.get_filter_fields()`` are accepted —
+    no relationship paths or ``__lookup`` suffixes from clients. Each name
+    is expanded server-side into the lookups its field type supports (see
+    ``_expand_typed_filter``). Anything else is a 400, rather than being
+    silently ignored and returning an unfiltered list.
+    """
+    allowed = set(model_admin.get_filter_fields())
     grouped: dict[str, list[str]] = {}
+    rejected: list[str] = []
     for key, value in request.query_params.multi_items():
-        if key in reserved or value == "" or key.endswith("__lookup"):
+        if key in _RESERVED_LIST_PARAMS or key.endswith("__lookup"):
+            continue
+        if key not in allowed:
+            rejected.append(key)
+            continue
+        if value == "":
             continue
         grouped.setdefault(key, []).append(value)
+    if rejected:
+        raise HTTPException(
+            status_code=400,
+            detail={
+                "message": f"Cannot filter on: {', '.join(sorted(set(rejected)))}",
+                "allowed": sorted(allowed),
+            },
+        )
     return {key: ",".join(values) for key, values in grouped.items()}
 
 

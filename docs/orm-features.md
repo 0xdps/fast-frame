@@ -40,6 +40,10 @@ Post.objects.filter(deleted_at__isnull=True)
 
 Plain equality (`.filter(status="published")`) also works without `__`.
 
+`%` and `_` in the value of `contains`, `startswith`, `endswith`, `iexact`
+and their case-insensitive forms match those characters literally, as in
+Django: `.filter(title__startswith="100%")` does not match `"1000"`.
+
 ### `.exclude()`
 
 `.exclude()` accepts the same lookups, `Q()` objects, and `F()` values as

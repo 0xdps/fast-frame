@@ -201,6 +201,16 @@ or a foreign key is a menu. Any other field matches the value you type,
 exactly. The list API also accepts those names as query parameters, for
 example `GET /api/admin/article?status=draft`.
 
+Filters are an allow-list. The list API accepts only names in
+`list_filter`, plus `filter_fields` for API-only filters that get no control
+on the list page (the audit log uses it for `object_id`). Only plain field
+names are accepted: no relationship paths such as `author__name` and no
+`__lookup` suffixes; each name is expanded server-side by field type (text
+matches as a substring, numbers and dates take `from,to` ranges, choices
+take several values). Any other query parameter gets `400` with the allowed
+names. Write-only fields such as `password` are never filterable or
+sortable, even if listed.
+
 `list_per_page` defaults to 25.
 
 `show_in_navigation = False` leaves the model out of the sidebar. It stays
