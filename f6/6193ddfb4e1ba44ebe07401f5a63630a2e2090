@@ -1,0 +1,46 @@
+docs/cli.md
+  s_fe26cd6cae2855::t_cdf761a258afdc 188-190,196-201
+  s_fe26cd6cae2855::t_58cbf785aff895 202
+CHANGELOG.md
+  s_fe26cd6cae2855::t_cdf761a258afdc 15-49,52-59
+docs/auth.md
+  s_fe26cd6cae2855::t_cdf761a258afdc 16,19-29,32-40,43-45,48-49,84,91,122,124,126-127,130-131,134,171-184,190-222
+examples/custom_user/README.md
+  s_fe26cd6cae2855::t_cdf761a258afdc 11-15
+src/fastframe/admin/api.py
+  s_fe26cd6cae2855::t_cdf761a258afdc 382,384,434,437,559-586
+  s_fe26cd6cae2855::t_f29f2f7340dbc4 587-588
+src/fastframe/admin/site.py
+  s_fe26cd6cae2855::t_cdf761a258afdc 241-250,252,277-295,390
+tests/test_admin_auth.py
+  s_fe26cd6cae2855::t_cdf761a258afdc 114-115
+docs/rest-api.md
+  s_fe26cd6cae2855::t_cdf761a258afdc 120-122
+docs/permissions.md
+  s_fe26cd6cae2855::t_cdf761a258afdc 100-106
+  s_fe26cd6cae2855::t_8cafbb1428a5d7 139
+tests/test_crud_hardening.py
+  s_fe26cd6cae2855::t_cdf761a258afdc 112
+  s_fe26cd6cae2855::t_ea3657256af586 1-111,113-238
+src/fastframe/admin/serializers.py
+  s_fe26cd6cae2855::t_cdf761a258afdc 230-232,235
+  s_fe26cd6cae2855::t_2754073d155d8c 236
+tests/test_admin_integration.py
+  s_fe26cd6cae2855::t_cdf761a258afdc 42-44
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f66193ddfb4e1ba44ebe07401f5a63630a2e2090",
+  "prompts": {},
+  "sessions": {
+    "s_fe26cd6cae2855": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ba39d0a2-3fea-4572-a203-af7bf7ba2921",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Devendra Pratap <dps.manit@gmail.com>"
+    }
+  }
+}
