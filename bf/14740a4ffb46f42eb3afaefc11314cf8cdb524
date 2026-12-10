@@ -1,0 +1,36 @@
+docs/auth.md
+  s_fe26cd6cae2855::t_fde52f58d787ae 53-63
+src/fastframe/contrib/auth/hashers.py
+  s_fe26cd6cae2855::t_fbfae289d9798e 1-14,19,21,23-25,28-32,34-45,51-53,56-67,71-78,81-84,87-89,91-109
+src/fastframe/contrib/auth/__init__.py
+  s_fe26cd6cae2855::t_1e00f32fa558c5 52-54,65,74,79,86-89
+src/fastframe/conf/global_settings.py
+  s_fe26cd6cae2855::t_1e00f32fa558c5 49-51
+tests/test_auth_user_model.py
+  s_fe26cd6cae2855::t_276745e02a0c61 208-210,218-221,223-225
+tests/test_password_hashing.py
+  s_fe26cd6cae2855::t_60ff90133ea309 1-103
+CHANGELOG.md
+  s_fe26cd6cae2855::t_fde52f58d787ae 17-24,60
+tests/conftest.py
+  s_fe26cd6cae2855::t_60ff90133ea309 15-19
+  s_fe26cd6cae2855::t_276745e02a0c61 11-14,20-26
+docs/settings.md
+  s_fe26cd6cae2855::t_fde52f58d787ae 103
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "bf14740a4ffb46f42eb3afaefc11314cf8cdb524",
+  "prompts": {},
+  "sessions": {
+    "s_fe26cd6cae2855": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ba39d0a2-3fea-4572-a203-af7bf7ba2921",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Devendra Pratap <dps.manit@gmail.com>"
+    }
+  }
+}
