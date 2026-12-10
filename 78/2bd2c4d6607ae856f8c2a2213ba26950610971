@@ -1,0 +1,67 @@
+src/fastframe/contrib/auth/views.py
+  s_fe26cd6cae2855::t_4b0b9db961c17f 26
+  s_fe26cd6cae2855::t_3bd29b1c158beb 29
+  s_fe26cd6cae2855::t_cbfbef4a3956fe 83,87-89
+src/fastframe/contrib/auth/dependencies.py
+  s_fe26cd6cae2855::t_cbfbef4a3956fe 6-7,28-29,68-70,73-74,81,87-90,139-145,147,149-150,153-154,162-174,176,186-187
+src/fastframe/admin/auth.py
+  s_fe26cd6cae2855::t_4b0b9db961c17f 30,32
+  s_fe26cd6cae2855::t_cbfbef4a3956fe 99,125,129-131
+docs/roadmap.md
+  s_fe26cd6cae2855::t_73a120187b178f 72-74
+src/fastframe/admin/api.py
+  s_fe26cd6cae2855::t_f377f684434019 465-466,606-621
+  s_fe26cd6cae2855::t_0b5a5aa69223d7 622-623
+CHANGELOG.md
+  s_fe26cd6cae2855::t_73a120187b178f 17-26,75-76,79,97-98
+  s_fe26cd6cae2855::t_13b510475ace73 49
+  s_fe26cd6cae2855::t_8773265e63dd95 80-81,108
+docs/ADMIN_SECURITY_WARNING.md
+  s_fe26cd6cae2855::t_73a120187b178f 15-19,118-123
+docs/settings.md
+  s_fe26cd6cae2855::t_73a120187b178f 162-170
+src/fastframe/core/checks.py
+  s_fe26cd6cae2855::t_bc1d5456968eaf 146,148-149,170
+  s_fe26cd6cae2855::t_0a5b02b58a58b2 175
+  s_fe26cd6cae2855::t_dc11b9e7db25f1 176
+src/fastframe/conf/global_settings.py
+  s_fe26cd6cae2855::t_bc1d5456968eaf 50-53
+docs/auth.md
+  s_fe26cd6cae2855::t_73a120187b178f 81-102,109,111,183
+src/fastframe/contrib/auth/access.py
+  s_fe26cd6cae2855::t_e4b05eda1ce37b 1,4-9,20,34,83-103,110,166,193,196-198,203,205
+src/fastframe/contrib/auth/models.py
+  s_fe26cd6cae2855::t_47ac8cd4f32c3e 106,108
+tests/test_general_auth.py
+  s_fe26cd6cae2855::t_0b814ed6b883a2 159-205,208,211-247
+  s_fe26cd6cae2855::t_4bd86bab203309 206-207,209-210
+  s_fe26cd6cae2855::t_3bd29b1c158beb 126
+tests/test_admin_auth.py
+  s_fe26cd6cae2855::t_978aeccb3287f5 81,107
+tests/test_user_access.py
+  s_fe26cd6cae2855::t_978aeccb3287f5 4,94,124-127,129,131-133,135-138
+tests/test_migrate_all_app_tables.py
+  s_fe26cd6cae2855::t_5ea718f2d92cb5 80
+tests/test_auth_user_model.py
+  s_fe26cd6cae2855::t_978aeccb3287f5 116
+src/fastframe/contrib/auth/session.py
+  s_fe26cd6cae2855::t_4a84969ee42647 1,3-7,9-14,20,28-29,32,35-37,40-41,43,46-47,49,51-65,67-68,70,73-77,79-84,87-95
+tests/test_crud_hardening.py
+  s_fe26cd6cae2855::t_0b814ed6b883a2 181-201
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "782bd2c4d6607ae856f8c2a2213ba26950610971",
+  "prompts": {},
+  "sessions": {
+    "s_fe26cd6cae2855": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ba39d0a2-3fea-4572-a203-af7bf7ba2921",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Devendra Pratap <dps.manit@gmail.com>"
+    }
+  }
+}
