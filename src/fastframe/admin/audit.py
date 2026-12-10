@@ -124,8 +124,10 @@ def record_audit(
             object_repr=object_repr,
             changes=changes or {},
         )
-        session.add(entry)
-        session.flush()
+        # A savepoint, so a failed audit insert (e.g. a missing table)
+        # rolls back only itself, not the change being audited.
+        with session.begin_nested():
+            session.add(entry)
     except Exception:  # noqa: BLE001 - audit logging must never break a request
         pass
 

@@ -97,6 +97,18 @@ feature bumps the minor version.
 
 ### Fixed
 
+- `makemigrations` now covers every table an installed app owns. It only
+  looked at models in `{app}.models` and skipped many-to-many join tables,
+  so a migrated database had no `admin_audit_log` (every admin or REST
+  write failed when recording the audit entry), no `auth_tokens` (token
+  login failed), and no `auth_users_groups` (`User.groups` unusable).
+  Models defined anywhere in an installed app's package now count, as do
+  their join tables. Existing projects: run `makemigrations` then
+  `migrate` to create the missing tables.
+- Recording an audit entry runs in a savepoint, so if it fails the change
+  being audited is still saved. Before, a failed audit insert left the
+  session unusable and the write itself was rolled back.
+
 - `ForeignKey` columns take their type from the target's primary key, so
   foreign keys to `UUIDField`/`BigAutoField` models get matching columns
   (previously always `INTEGER`).
