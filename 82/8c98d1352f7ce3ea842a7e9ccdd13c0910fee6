@@ -1,0 +1,46 @@
+CHANGELOG.md
+  s_fe26cd6cae2855::t_ac011a55cec4c1 110-119
+docs/orm-features.md
+  s_fe26cd6cae2855::t_96b40476d98276 12-18,226-285
+  s_fe26cd6cae2855::t_610f72d07f6a3a 286
+docs/adr/0003-thin-orm-with-sqlalchemy-escape-hatch.md
+  s_fe26cd6cae2855::t_96b40476d98276 5
+src/fastframe/models/__init__.py
+  s_fe26cd6cae2855::t_ba666ec7e611b1 11,13,17-18,23,32-36
+docs/adr/0015-standalone-orm-and-wider-query-surface.md
+  s_fe26cd6cae2855::t_00d3db39f965d3 1-57
+docs/non-goals.md
+  s_fe26cd6cae2855::t_96b40476d98276 20
+docs/adr/README.md
+  s_fe26cd6cae2855::t_96b40476d98276 17,29
+packages/fastframe-orm/src/fastframe_orm/__init__.py
+  s_fe26cd6cae2855::t_ba666ec7e611b1 18,29-33
+packages/fastframe-orm/src/fastframe_orm/manager.py
+  s_fe26cd6cae2855::t_ba666ec7e611b1 3-4,6,12-14,17-19,39-56,60-65,72-75,83-90,94,98-101,110-124,129,132-143,162,172,188,193,209,211,214-291,488-544,547-561,607,642,645,727-761
+  s_fe26cd6cae2855::t_799ea37f0912c7 654-655
+  s_fe26cd6cae2855::t_1be25281cb3d8b 762
+packages/fastframe-orm/src/fastframe_orm/aggregates.py
+  s_fe26cd6cae2855::t_a1d20a720d4877 1-159
+tests/test_orm_query_features.py
+  s_fe26cd6cae2855::t_6c67748248afff 1-295
+README.md
+  s_fe26cd6cae2855::t_96b40476d98276 49,71
+packages/fastframe-orm/README.md
+  s_fe26cd6cae2855::t_ac011a55cec4c1 90,96-99
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "828c98d1352f7ce3ea842a7e9ccdd13c0910fee6",
+  "prompts": {},
+  "sessions": {
+    "s_fe26cd6cae2855": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ba39d0a2-3fea-4572-a203-af7bf7ba2921",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Devendra Pratap <dps.manit@gmail.com>"
+    }
+  }
+}
