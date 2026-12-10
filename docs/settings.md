@@ -115,9 +115,14 @@ with a real backend, e.g. Redis, behind a load balancer, for that).
 | `RATE_LIMIT_LOGIN_MAX_ATTEMPTS` | `5` | Failed attempts allowed per window before lockout. |
 | `RATE_LIMIT_LOGIN_WINDOW_SECONDS` | `60` | Sliding window length. |
 | `RATE_LIMIT_LOGIN_LOCKOUT_SECONDS` | `300` | How long a bucket stays locked out after hitting the max. |
+| `RATE_LIMIT_LOGIN_IP_MAX_ATTEMPTS` | `30` | Failed attempts per window from one client IP, across all usernames. |
+| `RATE_LIMIT_LOGIN_USERNAME_MAX_ATTEMPTS` | `20` | Failed attempts per window on one username, across all IPs. |
+| `RATE_LIMIT_MAX_KEYS` | `10_000` | Buckets kept in memory per bucket type; expired, then least recently used, are dropped first. |
 
 Locked-out requests get `429` with a `Retry-After` header. A successful
-login resets the counter for that identifier (username + client IP).
+login clears the username + client IP bucket and isn't counted against
+the IP or username limits. Details:
+[ADMIN_SECURITY_WARNING.md](ADMIN_SECURITY_WARNING.md#rate-limiting).
 
 ## CORS and security headers
 

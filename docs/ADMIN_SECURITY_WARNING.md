@@ -79,10 +79,32 @@ Authentication and authorization are now handled. These are still open:
 ## Rate Limiting
 
 `/api/admin/login`, `/api/auth/login`, and `/api/auth/token` are all
-rate-limited: after `RATE_LIMIT_LOGIN_MAX_ATTEMPTS` failed attempts within
-`RATE_LIMIT_LOGIN_WINDOW_SECONDS`, the identifier (username + client IP)
-is locked out for `RATE_LIMIT_LOGIN_LOCKOUT_SECONDS` and gets `429` with a
-`Retry-After` header. A successful login resets the counter.
+rate-limited. Each attempt counts in three buckets, each locked out for
+`RATE_LIMIT_LOGIN_LOCKOUT_SECONDS` once it exceeds its limit within
+`RATE_LIMIT_LOGIN_WINDOW_SECONDS`:
+
+| Bucket | Limit | Stops |
+| --- | --- | --- |
+| client IP + username | `RATE_LIMIT_LOGIN_MAX_ATTEMPTS` (5) | guessing one account's password |
+| client IP | `RATE_LIMIT_LOGIN_IP_MAX_ATTEMPTS` (30) | one client spraying many usernames |
+| username | `RATE_LIMIT_LOGIN_USERNAME_MAX_ATTEMPTS` (20) | many clients on one account |
+
+Blocked requests get `429` with a `Retry-After` header and aren't counted
+in the other buckets. A successful login clears the IP + username bucket
+and doesn't count toward the IP or username limits, so many genuine
+logins behind one NAT never add up to a lockout. The username bucket does
+mean that failures spread across several IPs can lock a real user out for
+the lockout period. Raise `RATE_LIMIT_LOGIN_USERNAME_MAX_ATTEMPTS` if that
+trade-off is wrong for your deployment.
+
+The limiter keeps at most `RATE_LIMIT_MAX_KEYS` buckets per bucket type,
+dropping expired ones first and then the least recently used, so a flood
+of random usernames can't exhaust memory. Usernames are truncated to 150
+characters in keys.
+
+The client IP is the socket peer address. Behind a reverse proxy, run
+uvicorn with `--proxy-headers --forwarded-allow-ips=<proxy ip>` so it is
+the real client; otherwise every request shares the proxy's IP bucket.
 
 This is an **in-memory, single-process** limiter
 (`fastframe.core.ratelimit`) — it does not coordinate across multiple app
