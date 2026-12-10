@@ -1,0 +1,31 @@
+src/fastframe/migrations/ownership.py
+  s_fe26cd6cae2855::t_fd7b5bd56a5ba3 129
+  s_fe26cd6cae2855::t_afe7a6df1cccc4 17-22,26,30-32,35-36,40-69,71
+src/fastframe/admin/audit.py
+  s_fe26cd6cae2855::t_b8cf4009cb7f5d 127-130
+tests/test_migrate_all_app_tables.py
+  s_fe26cd6cae2855::t_409b56e63320d5 101-110
+  s_fe26cd6cae2855::t_b25841d87b0a47 1-23,30-80
+  s_fe26cd6cae2855::t_b8cf4009cb7f5d 81-100,111-113
+  s_fe26cd6cae2855::t_fd7b5bd56a5ba3 24-29
+src/fastframe/migrations/runtime.py
+  s_fe26cd6cae2855::t_afe7a6df1cccc4 27,31-33,35-37
+CHANGELOG.md
+  s_fe26cd6cae2855::t_2766ffc3842da3 89-100
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "db63063b43e5b4295eb90af2cc2b6858ad14d2a5",
+  "prompts": {},
+  "sessions": {
+    "s_fe26cd6cae2855": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ba39d0a2-3fea-4572-a203-af7bf7ba2921",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Devendra Pratap <dps.manit@gmail.com>"
+    }
+  }
+}
