@@ -211,6 +211,34 @@ class QuerySet(Generic[T]):
         clone._stmt = clone._stmt.offset(n)
         return clone
 
+    def _restrict_to_matches(self, stmt: Any) -> Any:
+        """Limit an UPDATE/DELETE to exactly the rows this QuerySet selects.
+
+        Without ``limit()``/``offset()`` the WHERE clause is enough. With
+        them, SQL has no portable ``UPDATE ... LIMIT``, so the statement is
+        restricted to the primary keys of the selected rows (same filters,
+        ordering, limit and offset), read through a derived table so MySQL
+        accepts a subquery on the table being changed.
+        """
+        from sqlalchemy import inspect as sa_inspect
+        from sqlalchemy import tuple_
+
+        where = self._stmt.whereclause
+        limit, offset = self._stmt._limit_clause, self._stmt._offset_clause  # pylint: disable=protected-access
+        if limit is None and offset is None:
+            return stmt if where is None else stmt.where(where)
+
+        pk_cols = list(sa_inspect(self.model_class).primary_key)
+        picked = select(*pk_cols)
+        if where is not None:
+            picked = picked.where(where)
+        picked = picked.order_by(*self._stmt._order_by_clauses)  # pylint: disable=protected-access
+        picked = picked.limit(limit).offset(offset).subquery()
+        matching = select(*picked.c)
+        if len(pk_cols) == 1:
+            return stmt.where(pk_cols[0].in_(matching))
+        return stmt.where(tuple_(*pk_cols).in_(matching))
+
     def update(self, **kwargs: Any) -> int:
         """Update every row matching this QuerySet in a single UPDATE
         statement — without loading matching objects into Python first.
@@ -218,8 +246,10 @@ class QuerySet(Generic[T]):
         Supports F() values for atomic column-to-column updates, e.g.
         ``Post.objects.filter(author_id=1).update(views=F("views") + 1)``.
 
-        Returns the number of matched rows. Bypasses per-instance ORM
-        events/hooks (there's no ``instance.save()`` call per row) — use
+        Honors ``limit()``/``offset()`` (with ``order_by()``), like the
+        SELECT would. Returns the number of matched rows. Bypasses
+        per-instance ORM events/hooks (there's no ``instance.save()`` call
+        per row) — use
         a loop with ``.save()`` instead if you rely on those.
         """
         from sqlalchemy import update as sa_update
@@ -227,9 +257,7 @@ class QuerySet(Generic[T]):
         from fastframe.models.query import resolve_value
 
         resolved = {key: resolve_value(value, self.model_class) for key, value in kwargs.items()}
-        stmt = sa_update(self.model_class).values(**resolved)
-        if self._stmt.whereclause is not None:
-            stmt = stmt.where(self._stmt.whereclause)
+        stmt = self._restrict_to_matches(sa_update(self.model_class).values(**resolved))
 
         # Executed directly (not queued like session.add()) — no separate
         # flush() needed, and one would risk also flushing unrelated
@@ -242,16 +270,16 @@ class QuerySet(Generic[T]):
         """Delete every row matching this QuerySet in a single DELETE
         statement — without loading matching objects into Python first.
 
-        Returns the number of matched rows. Bypasses per-instance ORM
-        events/hooks (there's no ``instance.delete()`` call per row) — use
+        Honors ``limit()``/``offset()`` (with ``order_by()``), like the
+        SELECT would. Returns the number of matched rows. Bypasses
+        per-instance ORM events/hooks (there's no ``instance.delete()`` call
+        per row) — use
         a loop with ``.delete()`` instead if you rely on those (e.g.
         cascades modeled only at the ORM level, not via ``ondelete=``).
         """
         from sqlalchemy import delete as sa_delete
 
-        stmt = sa_delete(self.model_class)
-        if self._stmt.whereclause is not None:
-            stmt = stmt.where(self._stmt.whereclause)
+        stmt = self._restrict_to_matches(sa_delete(self.model_class))
 
         result = self.session.execute(stmt)
         self._result_cache = None

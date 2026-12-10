@@ -226,6 +226,14 @@ call per row. Use a loop calling `.save()`/`.delete()` instead if you
 need per-instance behavior (e.g. an override, or an `ondelete=` behavior
 modeled only at the ORM level).
 
+`limit()` and `offset()` apply, with `order_by()` deciding which rows they
+pick, exactly as for a SELECT:
+
+```python
+# Archive the 100 oldest drafts, one statement.
+Post.objects.filter(status="draft").order_by("created_at").limit(100).update(status="archived")
+```
+
 ## `get_or_create()` / `update_or_create()`
 
 ```python

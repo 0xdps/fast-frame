@@ -204,9 +204,7 @@ def test_prefetch_related_avoids_n_plus_1_for_reverse_fk(miniproject_env):
     with session_scope():
         with _count_queries() as counter:
             publishers = list(Publisher.objects.prefetch_related("books").order_by("name"))
-            titles_by_publisher = [
-                sorted(book.title for book in pub.books) for pub in publishers
-            ]
+            titles_by_publisher = [sorted(book.title for book in pub.books) for pub in publishers]
         assert titles_by_publisher == [["Book A", "Book B"], ["Book C"]]
         assert counter["n"] == 2  # one query for publishers, one batched IN query for books
 
@@ -316,9 +314,7 @@ def test_get_or_create_creates_when_missing(miniproject_env):
     with session_scope():
         for c in list(Counter.objects.all()):
             c.delete()
-        obj, created = Counter.objects.get_or_create(
-            name="unique-name", defaults={"value": 42}
-        )
+        obj, created = Counter.objects.get_or_create(name="unique-name", defaults={"value": 42})
         assert created is True
         assert obj.value == 42
         assert Counter.objects.count() == 1
@@ -331,9 +327,7 @@ def test_get_or_create_returns_existing_when_found(miniproject_env):
             c.delete()
         Counter(name="existing", value=1).save()
 
-        obj, created = Counter.objects.get_or_create(
-            name="existing", defaults={"value": 999}
-        )
+        obj, created = Counter.objects.get_or_create(name="existing", defaults={"value": 999})
         assert created is False
         assert obj.value == 1  # defaults ignored when found
         assert Counter.objects.count() == 1
@@ -346,9 +340,7 @@ def test_update_or_create_updates_when_found(miniproject_env):
             c.delete()
         Counter(name="existing", value=1).save()
 
-        obj, created = Counter.objects.update_or_create(
-            name="existing", defaults={"value": 50}
-        )
+        obj, created = Counter.objects.update_or_create(name="existing", defaults={"value": 50})
         assert created is False
         assert obj.value == 50
         assert Counter.objects.count() == 1
@@ -359,9 +351,7 @@ def test_update_or_create_creates_when_missing(miniproject_env):
     with session_scope():
         for c in list(Counter.objects.all()):
             c.delete()
-        obj, created = Counter.objects.update_or_create(
-            name="brand-new", defaults={"value": 7}
-        )
+        obj, created = Counter.objects.update_or_create(name="brand-new", defaults={"value": 7})
         assert created is True
         assert obj.value == 7
         assert Counter.objects.count() == 1
@@ -520,3 +510,42 @@ def test_atomic_is_importable_from_db_and_models(miniproject_env):
     from fastframe.models import atomic as atomic_from_models
 
     assert atomic_from_db is atomic_from_models
+
+
+def _counters(*values: int) -> None:
+    _create_all()
+    with session_scope():
+        Counter.objects.all().delete()
+        for value in values:
+            Counter(name=f"c{value}", value=value, threshold=0).save()
+
+
+def _values() -> list[tuple[str, int]]:
+    with session_scope():
+        return sorted((c.name, c.value) for c in Counter.objects.all())
+
+
+def test_queryset_update_honors_limit_and_order(miniproject_env):
+    _counters(1, 2, 3, 4, 5)
+    with session_scope():
+        changed = Counter.objects.order_by("-value").limit(2).update(threshold=99)
+    assert changed == 2
+    with session_scope():
+        assert sorted(c.value for c in Counter.objects.filter(threshold=99)) == [4, 5]
+
+
+def test_queryset_delete_honors_limit_offset_and_filters(miniproject_env):
+    _counters(1, 2, 3, 4, 5, 6)
+    with session_scope():
+        deleted = Counter.objects.filter(value__gte=2).order_by("value").offset(1).limit(2).delete()
+    assert deleted == 2
+    assert [v for _, v in _values()] == [1, 2, 5, 6]
+
+
+def test_queryset_update_with_limit_is_still_one_statement(miniproject_env):
+    _counters(1, 2, 3)
+    with session_scope():
+        with _count_queries() as counter:
+            Counter.objects.order_by("value").limit(1).update(value=F("value") + 10)
+        assert counter["n"] == 1
+    assert sorted(v for _, v in _values()) == [2, 3, 11]

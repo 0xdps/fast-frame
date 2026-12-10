@@ -108,6 +108,11 @@ feature bumps the minor version.
 
 ### Fixed
 
+- `QuerySet.update()` and `QuerySet.delete()` honor `limit()` and
+  `offset()` (with `order_by()`). They copied only the filters, so
+  `Post.objects.order_by("created_at").limit(100).delete()` deleted every
+  post. They now change exactly the rows the QuerySet selects, still in one
+  statement.
 - The admin API, login/logout/me and token routes no longer block the
   event loop. They were `async def` but ran synchronous database queries
   and PBKDF2 password hashing directly, so one slow query or login stalled
