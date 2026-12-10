@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+import secrets
 import shutil
 from importlib import resources
 from pathlib import Path
@@ -34,14 +35,7 @@ def _app_template_root() -> Path:
 
 def _migrations_script_mako() -> Path:
     return Path(
-        str(
-            resources.files("fastframe")
-            / "migrations"
-            / "templates"
-            / "config"
-            / "migrations"
-            / "script.py.mako"
-        )
+        str(resources.files("fastframe") / "migrations" / "templates" / "config" / "migrations" / "script.py.mako")
     )
 
 
@@ -87,6 +81,32 @@ def create_project(destination: Path, project_name: str) -> None:
     migrations_dir = destination / "config" / "migrations"
     migrations_dir.mkdir(parents=True, exist_ok=True)
     shutil.copy2(_migrations_script_mako(), migrations_dir / "script.py.mako")
+
+    write_local_env(destination / ".env")
+
+
+def generate_secret_key() -> str:
+    """A new random SECRET_KEY (67 URL-safe characters, 400 bits)."""
+    return secrets.token_urlsafe(50)
+
+
+def write_local_env(path: Path) -> None:
+    """Write a git-ignored ``.env`` for local development, if none exists.
+
+    Holds a freshly generated ``SECRET_KEY`` (unique to this checkout) and
+    ``DEBUG=true``. The template's ``.gitignore`` lists ``.env``, so the key
+    never reaches version control; production sets its own.
+    """
+    if path.exists():
+        return
+    path.write_text(
+        "# Local development settings. Git-ignored: never commit this file.\n"
+        "# Production sets its own SECRET_KEY and leaves DEBUG unset (off).\n"
+        f"SECRET_KEY={generate_secret_key()}\n"
+        "DEBUG=true\n",
+        encoding="utf-8",
+    )
+    path.chmod(0o600)
 
 
 def create_app(app_dir: Path, app_name: str) -> None:

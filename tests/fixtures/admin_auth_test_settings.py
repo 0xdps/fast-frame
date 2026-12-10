@@ -23,3 +23,7 @@ INSTALLED_APPS = [
 
 # Security
 SECRET_KEY = "test-secret-key-for-admin-auth-tests"
+
+# Local-development settings: DEBUG off (the default) would mark the
+# session cookie Secure, which the plain-HTTP TestClient never sends back.
+DEBUG = True

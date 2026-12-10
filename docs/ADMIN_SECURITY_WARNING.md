@@ -153,12 +153,14 @@ update).
 
 ## Deployment Checklist
 
-Before deploying with admin enabled, ensure:
+Before deploying with admin enabled, run `python manage.py check --deploy`
+and ensure:
 
 - [ ] `SECRET_KEY` is a long, random, unique value (never the dev default) —
-      the session cookie's signature depends entirely on it.
-- [ ] `DEBUG = False` in production, so session cookies are sent `Secure`
-      (HTTPS-only).
+      the session cookie's signature depends entirely on it. With `DEBUG`
+      off the app refuses to start with an empty or known key.
+- [ ] `DEBUG` is unset or false in production (the default), so session
+      cookies are sent `Secure` (HTTPS-only).
 - [ ] Only trusted users have `can_access_admin = True`.
 - [ ] Consider fronting `/admin` and `/api/admin` with a firewall/VPN as
       defense-in-depth — per-model permissions exist (opt-in via

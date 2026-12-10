@@ -24,6 +24,11 @@ def _secret_key() -> bytes:
     from fastframe.conf import settings
 
     key = getattr(settings, "SECRET_KEY", "") or ""
+    if not str(key).strip():
+        # An empty HMAC key makes every token forgeable. Never sign with it.
+        from fastframe.core.security import ImproperlyConfigured
+
+        raise ImproperlyConfigured("SECRET_KEY is empty; refusing to sign or verify session tokens.")
     return str(key).encode()
 
 

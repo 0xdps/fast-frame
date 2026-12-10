@@ -73,6 +73,7 @@ gate.
 ```text
 python manage.py check              # structural checks only, no I/O
 python manage.py check --database   # + DB connectivity + pending migrations
+python manage.py check --deploy     # + production-readiness checks
 ```
 
 `--database` opts into checks that require a live database connection
@@ -80,6 +81,19 @@ python manage.py check --database   # + DB connectivity + pending migrations
 actually applied). It's opt-in, not the default, so a plain `check` stays
 fast and safe to run before a database even exists — matching Django's
 `check --database` precedent.
+
+A plain `check` always reports `fastframe.E007` when `DEBUG` is off and
+`SECRET_KEY` is empty or a known default, since the app would refuse to start.
+`--deploy` adds production-readiness checks:
+
+| ID | Level | Condition |
+| --- | --- | --- |
+| `fastframe.E007` | error | `SECRET_KEY` empty or a known default (even with `DEBUG` on) |
+| `fastframe.W101` | warning | `DEBUG` is on |
+| `fastframe.W102` | warning | `SECRET_KEY` shorter than 50 characters |
+| `fastframe.W103` | warning | `SECURE_HEADERS` is off |
+| `fastframe.W104` | warning | `CORS_ALLOWED_ORIGINS` has `"*"` with `CORS_ALLOW_CREDENTIALS` |
+| `fastframe.W105` | warning | `RATE_LIMIT_LOGIN_ENABLED` is off |
 
 Apps add their own checks via `AppConfig.checks()`:
 

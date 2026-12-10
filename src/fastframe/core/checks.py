@@ -75,6 +75,7 @@ def run_checks(
     registry: AppsRegistry,
     *,
     include_database: bool = False,
+    include_deploy: bool = False,
     settings_module: str | None = None,
 ) -> list[CheckMessage]:
     """Run built-in framework checks plus every app's ``checks()`` hook.
@@ -84,6 +85,9 @@ def run_checks(
     run when ``include_database=True``, matching Django's opt-in
     ``check --database`` behavior — so a plain ``manage.py check`` stays
     fast and safe to run before a database even exists.
+
+    ``include_deploy=True`` adds production-readiness checks (``check
+    --deploy``): DEBUG, SECRET_KEY strength, headers, CORS, rate limiting.
     """
     messages: list[CheckMessage] = []
 
@@ -92,6 +96,10 @@ def run_checks(
     messages.extend(_check_apps_importable(registry))
     messages.extend(_check_database_url(registry))
     messages.extend(_check_user_access_table(registry))
+    messages.extend(_check_secret_key(registry))
+
+    if include_deploy:
+        messages.extend(_check_deploy(registry))
 
     if include_database:
         messages.extend(_check_database_connection(registry, settings_module))
@@ -170,6 +178,94 @@ def _check_user_access_table(registry: AppsRegistry) -> list[CheckMessage]:
             obj="settings.AUTH_USER_MODEL",
         )
     ]
+
+
+_SECRET_KEY_HINT = (
+    "Set SECRET_KEY in the environment to a long random value, e.g. "
+    'python -c "import secrets; print(secrets.token_urlsafe(50))".'
+)
+
+
+def _check_secret_key(registry: AppsRegistry) -> list[CheckMessage]:
+    """E007: the app would refuse to start (DEBUG off, forgeable key)."""
+    from fastframe.core.security import effective_setting, is_debug, secret_key_problem
+
+    if is_debug(registry.settings):
+        return []
+    problem = secret_key_problem(effective_setting(registry.settings, "SECRET_KEY"))
+    if not problem:
+        return []
+    return [
+        CheckMessage(
+            level=ERROR,
+            message=f"{problem} and DEBUG is off; the app will refuse to start.",
+            hint=_SECRET_KEY_HINT + " Use DEBUG=true only for local development.",
+            id="fastframe.E007",
+            obj="settings",
+        )
+    ]
+
+
+def _check_deploy(registry: AppsRegistry) -> list[CheckMessage]:
+    """Production-readiness checks, run by ``check --deploy`` (W1xx)."""
+    from fastframe.core.security import (
+        RECOMMENDED_SECRET_KEY_LENGTH,
+        effective_setting,
+        is_debug,
+        secret_key_problem,
+    )
+
+    settings = registry.settings
+    messages: list[CheckMessage] = []
+
+    def warn(code: str, message: str, hint: str) -> None:
+        messages.append(CheckMessage(level=WARNING, message=message, hint=hint, id=f"fastframe.{code}", obj="settings"))
+
+    key = effective_setting(settings, "SECRET_KEY")
+    if is_debug(settings):
+        warn(
+            "W101",
+            "DEBUG is on. Session cookies lose the Secure flag and errors are more verbose.",
+            "Leave DEBUG unset (off) in production.",
+        )
+        problem = secret_key_problem(key)
+        if problem:
+            # E007 only fires with DEBUG off; in deploy mode report it either way.
+            messages.append(
+                CheckMessage(
+                    level=ERROR,
+                    message=f"{problem}.",
+                    hint=_SECRET_KEY_HINT,
+                    id="fastframe.E007",
+                    obj="settings",
+                )
+            )
+    if not secret_key_problem(key) and len(str(key)) < RECOMMENDED_SECRET_KEY_LENGTH:
+        warn(
+            "W102",
+            f"SECRET_KEY is shorter than {RECOMMENDED_SECRET_KEY_LENGTH} characters.",
+            _SECRET_KEY_HINT,
+        )
+    if not effective_setting(settings, "SECURE_HEADERS"):
+        warn(
+            "W103",
+            "SECURE_HEADERS is off: no HSTS, X-Frame-Options, nosniff or CSP headers.",
+            "Set SECURE_HEADERS = True.",
+        )
+    origins = effective_setting(settings, "CORS_ALLOWED_ORIGINS") or []
+    if "*" in origins and effective_setting(settings, "CORS_ALLOW_CREDENTIALS"):
+        warn(
+            "W104",
+            "CORS allows any origin with credentials.",
+            "List the exact origins in CORS_ALLOWED_ORIGINS.",
+        )
+    if not effective_setting(settings, "RATE_LIMIT_LOGIN_ENABLED"):
+        warn(
+            "W105",
+            "Login rate limiting is off; passwords can be brute-forced.",
+            "Set RATE_LIMIT_LOGIN_ENABLED = True.",
+        )
+    return messages
 
 
 def _check_installed_apps(registry: AppsRegistry) -> list[CheckMessage]:

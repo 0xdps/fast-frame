@@ -6,7 +6,12 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 APP_NAME = "{{PROJECT_TITLE}}"
-DEBUG = os.environ.get("DEBUG", "true").lower() in {"1", "true", "yes"}
+# Both come from the environment. `fastframe startproject` wrote a random
+# SECRET_KEY and DEBUG=true to `.env` (git-ignored) for local development.
+# In production set SECRET_KEY for real and leave DEBUG unset (off): with
+# DEBUG off the app refuses to start without a proper SECRET_KEY.
+DEBUG = os.environ.get("DEBUG", "false").lower() in {"1", "true", "yes"}
+SECRET_KEY = os.environ.get("SECRET_KEY", "")
 
 INSTALLED_APPS = [
     "fastframe.health",

@@ -87,6 +87,10 @@ def get_asgi_application(settings_module: str | None = None, **kwargs: Any) -> F
     registry = bootstrap(settings_module)
     settings = registry.settings
 
+    from fastframe.core.security import assert_secure_settings
+
+    assert_secure_settings(settings)
+
     docs_installed = registry.is_installed("fastframe.docs")
     app_kwargs: dict[str, Any] = {
         "title": getattr(settings, "APP_NAME", None) or "FastFrame API",
@@ -123,9 +127,7 @@ def _apply_middleware(app: FastAPI, settings: Any) -> None:
     for dotted_path in getattr(settings, "MIDDLEWARE", None) or []:
         module_path, _, class_name = str(dotted_path).rpartition(".")
         if not module_path:
-            raise ImportError(
-                f"Invalid MIDDLEWARE entry (expected 'module.ClassName'): {dotted_path!r}"
-            )
+            raise ImportError(f"Invalid MIDDLEWARE entry (expected 'module.ClassName'): {dotted_path!r}")
         middleware_cls = getattr(importlib.import_module(module_path), class_name)
         app.add_middleware(middleware_cls)
 
@@ -193,7 +195,5 @@ def _register_exception_handlers(app: FastAPI) -> None:
         return JSONResponse(status_code=404, content={"detail": str(exc)})
 
     @app.exception_handler(MultipleObjectsReturned)
-    async def handle_multiple_objects(
-        request: Request, exc: MultipleObjectsReturned
-    ) -> JSONResponse:
+    async def handle_multiple_objects(request: Request, exc: MultipleObjectsReturned) -> JSONResponse:
         return JSONResponse(status_code=500, content={"detail": str(exc)})

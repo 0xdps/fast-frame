@@ -9,6 +9,11 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
         action="store_true",
         help="Also run database checks (connectivity, pending migrations).",
     )
+    parser.add_argument(
+        "--deploy",
+        action="store_true",
+        help="Also run production-readiness checks (DEBUG, SECRET_KEY, headers, CORS, rate limiting).",
+    )
 
 
 def execute(args: argparse.Namespace) -> None:
@@ -17,7 +22,11 @@ def execute(args: argparse.Namespace) -> None:
 
     registry = bootstrap(None)
     include_database = getattr(args, "database", False)
-    messages = run_checks(registry, include_database=include_database)
+    messages = run_checks(
+        registry,
+        include_database=include_database,
+        include_deploy=getattr(args, "deploy", False),
+    )
 
     if not messages:
         print("System check identified no issues (0 silenced).")

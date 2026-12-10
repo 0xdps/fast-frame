@@ -30,9 +30,7 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         response.headers.setdefault("X-Frame-Options", "DENY")
         response.headers.setdefault("Referrer-Policy", "same-origin")
         if not self._debug():
-            response.headers.setdefault(
-                "Strict-Transport-Security", "max-age=31536000; includeSubDomains"
-            )
+            response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
         return response
 
     @staticmethod
@@ -40,9 +38,9 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         try:
             from fastframe.conf import settings
 
-            return bool(getattr(settings, "DEBUG", True))
+            return bool(getattr(settings, "DEBUG", False))
         except (ImportError, AttributeError):
-            return True
+            return False
 
 
 __all__ = ["SecurityHeadersMiddleware"]
