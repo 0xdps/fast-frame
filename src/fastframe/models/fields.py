@@ -119,8 +119,7 @@ class Field:
         """
         if self._sqlalchemy_type is None:
             raise NotImplementedError(
-                f"{self.__class__.__name__} must define _sqlalchemy_type "
-                f"or override get_sqlalchemy_type()"
+                f"{self.__class__.__name__} must define _sqlalchemy_type or override get_sqlalchemy_type()"
             )
         return self._sqlalchemy_type
 
@@ -152,9 +151,7 @@ class Field:
 
         Used by ModelMeta to set __annotations__ on the model class.
         """
-        raise NotImplementedError(
-            f"{self.__class__.__name__} must implement get_type_annotation()"
-        )
+        raise NotImplementedError(f"{self.__class__.__name__} must implement get_type_annotation()")
 
     def validate(self, value: Any) -> None:
         """Validate a value for this field.
@@ -172,9 +169,7 @@ class Field:
         if self.choices and value not in [choice[0] for choice in self.choices]:
             from fastframe.models.exceptions import ValidationError
 
-            raise ValidationError(
-                f"{self.verbose_name} must be one of: {[c[0] for c in self.choices]}"
-            )
+            raise ValidationError(f"{self.verbose_name} must be one of: {[c[0] for c in self.choices]}")
 
         # Custom validators
         for validator in self.validators:
@@ -230,9 +225,7 @@ class CharField(Field):
         if value and len(str(value)) > self.max_length:
             from fastframe.models.exceptions import ValidationError
 
-            raise ValidationError(
-                f"{self.verbose_name} cannot exceed {self.max_length} characters."
-            )
+            raise ValidationError(f"{self.verbose_name} cannot exceed {self.max_length} characters.")
 
 
 class TextField(Field):
@@ -358,9 +351,7 @@ class DecimalField(Field):
             **kwargs: Additional field options.
         """
         if max_digits <= 0 or decimal_places < 0:
-            raise ValueError(
-                "max_digits must be > 0 and decimal_places must be >= 0"
-            )
+            raise ValueError("max_digits must be > 0 and decimal_places must be >= 0")
         if decimal_places > max_digits:
             raise ValueError("decimal_places cannot exceed max_digits")
 
@@ -429,60 +420,60 @@ class URLField(CharField):
 
 class UUIDField(Field):
     """UUID v7 field (time-ordered, database-optimized).
-    
+
     Always uses UUID v7 for better database performance:
     - Sequential inserts reduce index fragmentation
     - Natural chronological ordering
     - Better query performance
     - Can extract timestamp if needed
-    
+
     Requires: uuid-utils package for Python < 3.14
     """
 
     def __init__(
-        self, 
+        self,
         *,
-        generation: str | None = None,     # "python" or "database"
-        **kwargs: Any
+        generation: str | None = None,  # "python" or "database"
+        **kwargs: Any,
     ) -> None:
         """Initialize UUIDField with UUID v7 generation.
-        
+
         Args:
             generation: "python" for Python-side generation (default),
                        "database" for database-side generation (requires DB support)
             **kwargs: Additional field options
         """
         from fastframe.conf import settings
-        
-        self.generation = generation or getattr(settings, 'UUID_GENERATION', 'python')
-        
+
+        self.generation = generation or getattr(settings, "UUID_GENERATION", "python")
+
         if self.generation not in ("python", "database"):
-            raise ValueError(
-                f"UUID generation must be 'python' or 'database', got {self.generation}"
-            )
-        
+            raise ValueError(f"UUID generation must be 'python' or 'database', got {self.generation}")
+
         if "default" not in kwargs and self.generation == "python":
             # Python-side UUID v7 generation
             kwargs["default"] = self._get_uuid7_generator()
-        
+
         elif self.generation == "database":
             # Database-side generation
             from sqlalchemy import text
+
             # Requires database extension/function (e.g., pg_uuidv7)
             kwargs["server_default"] = text("uuid_generate_v7()")
-        
+
         super().__init__(**kwargs)
-    
+
     @staticmethod
     def _get_uuid7_generator():
         """Get UUID v7 generator function."""
         # Try Python 3.14+ native uuid7
-        if hasattr(uuid_module, 'uuid7'):
+        if hasattr(uuid_module, "uuid7"):
             return uuid_module.uuid7
-        
+
         # Fall back to uuid-utils library
         try:
             from uuid_utils import uuid7
+
             return uuid7
         except ImportError as e:
             raise ImportError(
@@ -577,17 +568,21 @@ class ForeignKey(Field):
             "NO_ACTION": "NO ACTION",
             "NO ACTION": "NO ACTION",
         }
-        
+
         if on_delete not in valid_options:
             raise ValueError(
-                "on_delete must be CASCADE, SET NULL, RESTRICT, SET DEFAULT, "
-                f"or NO ACTION, got {on_delete}"
+                f"on_delete must be CASCADE, SET NULL, RESTRICT, SET DEFAULT, or NO ACTION, got {on_delete}"
             )
-        
+
         # Normalize to SQLAlchemy's expected format
         on_delete = valid_options[on_delete]
 
-        if on_delete == "SET NULL" and not kwargs.get("null", False):
+        # ForeignKey columns are nullable by default (unlike other fields) —
+        # except when the FK is itself the primary key (a one-to-one table
+        # keyed by its parent, e.g. ``UserAccess.user_id``).
+        kwargs.setdefault("null", not kwargs.get("primary_key", False))
+
+        if on_delete == "SET NULL" and not kwargs["null"]:
             raise ValueError("on_delete='SET NULL' requires null=True")
 
         self.to = to
@@ -596,33 +591,37 @@ class ForeignKey(Field):
         self.to_field = to_field
         self.relationship_name: str | None = None  # Set by ModelMeta
 
-        # ForeignKey columns are nullable by default (unlike other fields)
-        kwargs.setdefault("null", True)
-
         super().__init__(**kwargs)
 
     def get_sqlalchemy_type(self) -> Any:
-        # Type is determined by the referenced field
-        # For now, return Integer - will be inferred from target at setup time
-        # TODO: Infer type from target model's PK field
-        return Integer  # Most common case
+        # Placeholder only. The real type is copied from the target model's
+        # primary-key column once the target is resolved (see
+        # fastframe.models.base._install_relationship), so a ForeignKey to a
+        # UUID- or BigInteger-keyed model gets a matching column.
+        return Integer
 
     def get_type_annotation(self) -> type:
         # Foreign keys store the ID - type depends on target PK
         # For simplicity, use Any for now since we don't know target PK type yet
         from typing import Any
+
         return Mapped[Any]
 
     def to_sqlalchemy_column(self) -> ColumnElement[Any]:
         """Convert ForeignKey to SQLAlchemy column.
-        
+
         The FK constraint will be added later in _setup_fk_relationships
         after all models are registered and table names can be resolved.
         """
         kwargs = {
+            "primary_key": self.primary_key,
+            "unique": self.unique,
             "nullable": self.null,
             **self.extra_kwargs,
         }
+        if self.primary_key:
+            # A FK primary key is never an auto-incrementing surrogate key.
+            kwargs.setdefault("autoincrement", False)
 
         if self.default is not NOT_PROVIDED:
             kwargs["default"] = self.default
