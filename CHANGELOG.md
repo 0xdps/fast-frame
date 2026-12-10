@@ -14,6 +14,14 @@ feature bumps the minor version.
 
 ### Security
 
+- **Stronger password hashing.** PBKDF2-HMAC-SHA256 now uses 600,000
+  rounds (OWASP's recommendation; was 120,000), set by the new
+  `PASSWORD_HASH_ITERATIONS`. Hashes record their round count
+  (`pbkdf2_sha256$<iterations>$<salt>$<digest>`, Django's format), so the
+  count can be raised later without breaking existing hashes; a correct
+  login re-hashes a password stored with fewer rounds. The dummy hash used
+  for unknown usernames follows the setting, so they keep costing the same
+  as real ones.
 - **CSRF protection.** Cookie-authenticated requests relied on
   `SameSite=Lax` alone, which lets a sibling subdomain (same site) post
   with the user's session, and doesn't stop login CSRF. The new
@@ -49,7 +57,7 @@ feature bumps the minor version.
   user (`make_password` then `check_password`), not at all for a user
   without a usable password, and once for a wrong password, so response
   time told them apart. Every path now costs exactly one PBKDF2 run,
-  checking unknown users against a fixed `DUMMY_PASSWORD_HASH`.
+  checking unknown users against a dummy hash of the same cost.
 - **Secure project defaults.** `DEBUG` now defaults to `False`, and with
   `DEBUG` off the app refuses to start when `SECRET_KEY` is empty or a
   publicly known default (`ImproperlyConfigured`). Previously a project

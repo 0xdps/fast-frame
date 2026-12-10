@@ -49,7 +49,9 @@ def authenticate(username: str, password: str) -> Model | None:
     hash, whether the username is unknown, the user is inactive, has no
     usable password, or the password is simply wrong. So response time
     doesn't reveal which usernames exist. Unknown users are checked against
-    a fixed dummy hash (``DUMMY_PASSWORD_HASH``).
+    a dummy hash of the same cost (``hashers.dummy_password_hash()``).
+    A correct password stored with fewer rounds than
+    ``PASSWORD_HASH_ITERATIONS`` is re-hashed with the current count.
 
     Args:
         username: The username to look up.
@@ -60,7 +62,7 @@ def authenticate(username: str, password: str) -> Model | None:
     """
     from fastframe.models.exceptions import DoesNotExist, MultipleObjectsReturned
 
-    from .hashers import DUMMY_PASSWORD_HASH, check_password
+    from .hashers import check_password, dummy_password_hash, password_needs_rehash
 
     if not username or not password:
         return None
@@ -69,16 +71,20 @@ def authenticate(username: str, password: str) -> Model | None:
     try:
         user = user_model.objects.get(username=username)
     except (DoesNotExist, MultipleObjectsReturned):
-        check_password(password, DUMMY_PASSWORD_HASH)
+        check_password(password, dummy_password_hash())
         return None
 
     if not getattr(user, "password", True):
         # Unusable (empty) password: check_password would return at once.
-        check_password(password, DUMMY_PASSWORD_HASH)
+        check_password(password, dummy_password_hash())
         return None
     # Check the real hash before the active flag, so an inactive account
     # costs the same as an active one.
     valid = user.check_password(password)
     if not valid or not getattr(user, "is_active", True):
         return None
+    if password_needs_rehash(getattr(user, "password", "") or "") and callable(getattr(user, "set_password", None)):
+        # Hashed with fewer rounds than PASSWORD_HASH_ITERATIONS asks for now.
+        user.set_password(password, validate=False)
+        user.save()
     return user

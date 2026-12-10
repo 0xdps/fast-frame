@@ -46,6 +46,9 @@ API_TOKEN_DEFAULT_EXPIRY_DAYS: int | None = None
 
 # ===== Password policy =====
 PASSWORD_MIN_LENGTH = 8
+# PBKDF2-HMAC-SHA256 rounds for new password hashes (OWASP 2023: 600,000).
+# Raising it is safe: old hashes still verify and are upgraded at next login.
+PASSWORD_HASH_ITERATIONS = 600_000
 
 # ===== Sessions =====
 # Lifetime of a browser session (server-side, table auth_sessions), in seconds.

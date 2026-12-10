@@ -1,66 +1,109 @@
-"""Password hashing utilities for FastFrame authentication."""
+"""Password hashing for FastFrame authentication.
+
+Hashes use PBKDF2-HMAC-SHA256 and record their own iteration count, in the
+same format as Django::
+
+    pbkdf2_sha256$<iterations>$<salt>$<hex digest>
+
+So ``PASSWORD_HASH_ITERATIONS`` can be raised at any time: existing hashes
+still verify with the count they were made with, and
+:func:`fastframe.contrib.auth.authenticate` re-hashes a password with the
+current count the next time its owner logs in.
+"""
+
+from __future__ import annotations
 
 import hashlib
 import hmac
 import secrets
+from functools import lru_cache
 
-#: A valid hash of a random, discarded password. ``authenticate()`` checks
-#: unknown usernames against it, so they cost one hash like a real user.
-#: Must use the same algorithm and iteration count as ``make_password``.
-DUMMY_PASSWORD_HASH = (
-    "pbkdf2_sha256$b945c042c1d600383eebad7764f26f22$0808430c7949ef1a0aa1da148f0aa3311f0939d2e081217af8fa064c8cdd2216"
-)
+ALGORITHM = "pbkdf2_sha256"
+
+#: OWASP's recommendation for PBKDF2-HMAC-SHA256 (2023 Password Storage
+#: Cheat Sheet). About 60 ms per hash on a current laptop core.
+DEFAULT_ITERATIONS = 600_000
 
 
-def make_password(password: str, salt: str | None = None) -> str:
-    """
-    Hash a password using PBKDF2 with SHA256.
+def hash_iterations() -> int:
+    """``PASSWORD_HASH_ITERATIONS`` (default :data:`DEFAULT_ITERATIONS`)."""
+    from fastframe.conf import settings
+
+    return int(getattr(settings, "PASSWORD_HASH_ITERATIONS", DEFAULT_ITERATIONS))
+
+
+def _digest(password: str, salt: str, iterations: int) -> str:
+    return hashlib.pbkdf2_hmac("sha256", password.encode(), salt.encode(), iterations).hex()
+
+
+def make_password(password: str, salt: str | None = None, iterations: int | None = None) -> str:
+    """Hash ``password`` (``""`` for an empty one, which never verifies).
 
     Args:
-        password: The plaintext password to hash
-        salt: Optional salt (auto-generated if not provided)
-
-    Returns:
-        Hashed password in format: pbkdf2_sha256$salt$hash
+        password: The plaintext password to hash.
+        salt: Optional salt (random 128 bits if not given).
+        iterations: PBKDF2 rounds (default: ``PASSWORD_HASH_ITERATIONS``).
     """
     if not password:
         return ""
-
     if salt is None:
         salt = secrets.token_hex(16)
+    if iterations is None:
+        iterations = hash_iterations()
+    return f"{ALGORITHM}${iterations}${salt}${_digest(password, salt, iterations)}"
 
-    # 120,000 iterations is Django's current default (2024)
-    iterations = 120_000
-    digest = hashlib.pbkdf2_hmac("sha256", password.encode(), salt.encode(), iterations)
 
-    return f"pbkdf2_sha256${salt}${digest.hex()}"
+def _split(encoded: str) -> tuple[int, str, str] | None:
+    """``(iterations, salt, digest)`` of a well-formed hash, else ``None``."""
+    parts = (encoded or "").split("$")
+    if len(parts) != 4 or parts[0] != ALGORITHM:
+        return None
+    try:
+        iterations = int(parts[1])
+    except ValueError:
+        return None
+    if iterations < 1:
+        return None
+    return iterations, parts[2], parts[3]
 
 
 def check_password(password: str, encoded: str) -> bool:
-    """
-    Check a password against a hash.
-
-    Args:
-        password: The plaintext password to check
-        encoded: The hashed password to check against
-
-    Returns:
-        True if password matches, False otherwise
-    """
-    if not password or not encoded:
+    """Whether ``password`` matches ``encoded``, compared in constant time."""
+    if not password:
         return False
-
-    try:
-        algorithm, salt, hash_value = encoded.split("$", 2)
-        if algorithm != "pbkdf2_sha256":
-            return False
-
-        # Re-hash the provided password with the stored salt and compare
-        # in constant time — a naive `==` on the digest leaks timing
-        # information proportional to the number of matching leading bytes.
-        expected = make_password(password, salt)
-        return hmac.compare_digest(expected, encoded)
-
-    except ValueError:
-        # Invalid format
+    parsed = _split(encoded)
+    if parsed is None:
         return False
+    iterations, salt, digest = parsed
+    return hmac.compare_digest(_digest(password, salt, iterations), digest)
+
+
+def password_needs_rehash(encoded: str) -> bool:
+    """Whether ``encoded`` was made with fewer rounds than the current setting."""
+    parsed = _split(encoded)
+    return parsed is not None and parsed[0] < hash_iterations()
+
+
+@lru_cache(maxsize=4)
+def _dummy_hash(iterations: int) -> str:
+    return make_password(secrets.token_urlsafe(32), iterations=iterations)
+
+
+def dummy_password_hash() -> str:
+    """A valid hash of a random, discarded password, at the current cost.
+
+    ``authenticate()`` checks unknown usernames against it, so they cost the
+    same one hash as a real user. Made once per process (per setting).
+    """
+    return _dummy_hash(hash_iterations())
+
+
+__all__ = [
+    "ALGORITHM",
+    "DEFAULT_ITERATIONS",
+    "hash_iterations",
+    "make_password",
+    "check_password",
+    "password_needs_rehash",
+    "dummy_password_hash",
+]

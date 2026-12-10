@@ -50,8 +50,17 @@ see "Upgrading from 0.1.x" below.
 
 ## Passwords
 
-`user.set_password(raw_password)` hashes with PBKDF2-SHA256
-(`fastframe.contrib.auth.hashers`) and, by default, validates strength
+`user.set_password(raw_password)` hashes with PBKDF2-HMAC-SHA256
+(`fastframe.contrib.auth.hashers`), `PASSWORD_HASH_ITERATIONS` rounds
+(600,000 by default, OWASP's recommendation). Each hash records its round
+count (`pbkdf2_sha256$<iterations>$<salt>$<digest>`, as in Django), so the
+setting can be raised at any time: older hashes keep verifying, and a user's
+hash is upgraded to the current count when they next log in.
+
+In your own test settings, a low count (say `PASSWORD_HASH_ITERATIONS = 1000`)
+keeps tests that create users fast.
+
+`set_password()` also, by default, validates strength
 first (`PASSWORD_MIN_LENGTH`, and rejects a password equal to the
 username, case-insensitively) via
 `fastframe.contrib.auth.validators.validate_password_strength`, raising

@@ -100,6 +100,7 @@ Session-cookie login for any app route, independent of `can_access_admin`
 | Setting | Default | Meaning |
 | --- | --- | --- |
 | `PASSWORD_MIN_LENGTH` | `8` | Minimum length enforced by `User.set_password()` (skip with `validate=False`). |
+| `PASSWORD_HASH_ITERATIONS` | `600_000` | PBKDF2-HMAC-SHA256 rounds for new hashes. Raising it is safe; hashes are upgraded at next login. |
 
 ## Rate limiting
 

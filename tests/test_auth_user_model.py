@@ -205,6 +205,9 @@ def test_authenticate_costs_exactly_one_hash_on_every_path(monkeypatch, username
                 user.set_password(raw)
             user.save()
 
+    from fastframe.contrib.auth.hashers import dummy_password_hash
+
+    dummy_password_hash()  # built once per process; not part of a login's cost
     calls = _count_pbkdf2(monkeypatch)
     with session_scope():
         result = auth_module.authenticate(username, password)
@@ -212,14 +215,14 @@ def test_authenticate_costs_exactly_one_hash_on_every_path(monkeypatch, username
     assert (result is not None) == (username == "timing-active" and password == "correct-pass")
 
 
-def test_dummy_hash_matches_make_password_shape():
-    """The dummy hash must cost what a real one does: same algorithm and
-    salt/digest lengths as make_password()."""
-    from fastframe.contrib.auth.hashers import DUMMY_PASSWORD_HASH, make_password
+def test_dummy_hash_costs_the_same_as_a_real_hash():
+    """The dummy hash uses the current iteration count, so an unknown
+    username costs exactly what a real one does."""
+    from fastframe.contrib.auth.hashers import dummy_password_hash, make_password
 
-    real = make_password("x")
-    assert [len(part) for part in DUMMY_PASSWORD_HASH.split("$")] == [len(p) for p in real.split("$")]
-    assert DUMMY_PASSWORD_HASH.split("$")[0] == real.split("$")[0]
+    dummy, real = dummy_password_hash().split("$"), make_password("x").split("$")
+    assert dummy[:2] == real[:2]  # algorithm and iteration count
+    assert [len(part) for part in dummy] == [len(part) for part in real]
 
 
 def test_authenticate_rejects_inactive_user():
