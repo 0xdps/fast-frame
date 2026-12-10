@@ -23,10 +23,10 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Request, Response
 
 from .dependencies import (
-    clear_session_cookie,
+    end_session,
     get_current_user,
-    set_session_cookie,
     snapshot_user,
+    start_session,
 )
 
 
@@ -58,7 +58,6 @@ def get_auth_router() -> APIRouter:
     async def login(request: Request, response: Response) -> dict[str, Any]:
         """Verify credentials and set the shared session cookie."""
         from fastframe.contrib.auth import authenticate
-        from fastframe.contrib.auth.access import session_version
         from fastframe.core.ratelimit import enforce_login_rate_limit, record_login_success
         from fastframe.db.session import session_scope
 
@@ -79,16 +78,15 @@ def get_auth_router() -> APIRouter:
             if user is None:
                 raise HTTPException(status_code=401, detail="Invalid username or password")
             snapshot = snapshot_user(user)
-            current_session_version = session_version(user)
 
         record_login_success(request, username)
-        set_session_cookie(response, user_id=snapshot.id, session_version=current_session_version)
+        start_session(response, user_id=snapshot.id)
         return {"data": _user_summary(snapshot)}
 
     @router.post("/logout")
-    async def logout(response: Response) -> dict[str, Any]:
-        """Clear the session cookie."""
-        clear_session_cookie(response)
+    async def logout(request: Request, response: Response) -> dict[str, Any]:
+        """End the session server-side and clear its cookie."""
+        end_session(request, response)
         return {"data": {"loggedOut": True}}
 
     @router.get("/me")

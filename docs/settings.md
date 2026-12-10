@@ -159,6 +159,15 @@ appear in the schema. They do not create `/docs` by themselves.
 
 Details: [auth.md](auth.md).
 
+## Sessions
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `SESSION_COOKIE_AGE` | `1209600` (14 days) | Lifetime of a sign-in session, in seconds. |
+
+Sessions are stored server-side in `auth_sessions`; see
+[auth.md](auth.md#sessions).
+
 ## Database and apps
 
 | Setting | Default |

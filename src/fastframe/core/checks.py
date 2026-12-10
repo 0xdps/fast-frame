@@ -143,9 +143,10 @@ def _check_user_access_table(registry: AppsRegistry) -> list[CheckMessage]:
         from fastframe.migrations.ownership import table_owners
 
         import_app_models(registry)
-        from fastframe.contrib.auth.access import ACCESS_TABLE
+        from fastframe.contrib.auth.access import ACCESS_TABLE, SESSIONS_TABLE
 
-        owned = ACCESS_TABLE in table_owners(registry)
+        owners = table_owners(registry)
+        owned = ACCESS_TABLE in owners and SESSIONS_TABLE in owners
     except Exception as exc:  # noqa: BLE001 - report, don't crash `check`
         return [
             CheckMessage(
@@ -166,13 +167,13 @@ def _check_user_access_table(registry: AppsRegistry) -> list[CheckMessage]:
         app_label = user_model.split(".", 1)[0]
         hint = (
             f"At the bottom of {app_label}/models.py, after the user class, add: "
-            "from fastframe.contrib.auth.access import UserAccess  # noqa: E402,F401"
+            "from fastframe.contrib.auth.access import UserAccess, UserSession  # noqa: E402,F401"
         )
     return [
         CheckMessage(
             level=ERROR,
-            message="The auth_user_access table (admin/superuser privileges) is not owned by any installed app, "
-            "so makemigrations will never create it.",
+            message="The auth_user_access and auth_sessions tables (privileges, sign-ins) are not owned "
+            "by an installed app, so makemigrations will never create them.",
             hint=hint,
             id="fastframe.E006",
             obj="settings.AUTH_USER_MODEL",

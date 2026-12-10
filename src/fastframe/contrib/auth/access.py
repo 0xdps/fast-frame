@@ -1,11 +1,12 @@
-"""Privilege state kept in its own table, out of reach of generic CRUD.
+"""Privilege and session state kept in their own tables, out of reach of generic CRUD.
 
 ``UserAccess`` holds everything that decides what a user may do:
-superuser status, admin access, direct permission grants, and the session
-version used for "log out everywhere". It is one row per user, keyed by the
-user's primary key, and it is **never registered with** ``admin_site`` — so
-neither the admin API nor the generic REST API (which only expose
-registered models) can read or write it. Change it through
+superuser status, admin access and direct permission grants. It is one row
+per user, keyed by the user's primary key. ``UserSession`` holds one row
+per signed-in browser session (see :mod:`fastframe.contrib.auth.session`).
+Neither is **ever registered with** ``admin_site`` — so neither the admin
+API nor the generic REST API (which only expose registered models) can read
+or write them. Change it through
 :func:`set_access`, ``manage.py createadminuser``, or the built-in
 ``User`` properties in trusted code.
 
@@ -16,7 +17,7 @@ registered (and migrated) automatically via ``fastframe.contrib.auth.models``.
 A project with a custom user model adds one line to the ``models.py`` of the
 app that defines it, after the user class::
 
-    from fastframe.contrib.auth.access import UserAccess  # noqa: E402,F401
+    from fastframe.contrib.auth.access import UserAccess, UserSession  # noqa: E402,F401
 
 ``manage.py check`` reports an error when that line is missing.
 """
@@ -30,6 +31,7 @@ from sqlalchemy.orm import relationship
 from fastframe.models import Model, fields
 
 ACCESS_TABLE = "auth_user_access"
+SESSIONS_TABLE = "auth_sessions"
 
 
 def _active_user_model() -> type[Model]:
@@ -66,10 +68,6 @@ class UserAccess(Model):
         default=list,
         help_text="Direct permission grants, e.g. ['blog.change_post'].",
     )
-    session_version = fields.IntegerField(
-        default=0,
-        help_text="Bumped to invalidate every session cookie issued so far.",
-    )
     updated_at = fields.DateTimeField(auto_now=True, null=True, blank=True)
 
     class Meta:
@@ -82,13 +80,34 @@ class UserAccess(Model):
         return f"<UserAccess user={self.user_id} superuser={self.is_superuser} admin={self.can_access_admin}>"
 
 
-# Expose the table on the built-in models module when that's the active user
+class UserSession(Model):
+    """One signed-in browser session. Deleting the row signs it out.
+
+    The cookie holds a random key; only its SHA-256 is stored, so a
+    database leak doesn't hand out live sessions.
+    """
+
+    key_hash = fields.CharField(max_length=64, primary_key=True)
+    user_id = fields.ForeignKey(_UserModel, on_delete="CASCADE")
+    created_at = fields.DateTimeField(auto_now_add=True, null=True, blank=True)
+    expires_at = fields.IntegerField(help_text="Unix time after which the session is invalid.")
+
+    class Meta:
+        db_table = SESSIONS_TABLE
+        app_label = "auth"
+
+    def __repr__(self) -> str:
+        return f"<UserSession user={self.user_id} expires_at={self.expires_at}>"
+
+
+# Expose the tables on the built-in models module when that's the active user
 # model, so migration ownership (which scans ``<app>.models``) assigns it to
 # the auth app whichever of the two modules was imported first.
 if _UserModel.__module__ == "fastframe.contrib.auth.models":
     import sys as _sys
 
     _sys.modules[_UserModel.__module__].UserAccess = UserAccess  # type: ignore[attr-defined]
+    _sys.modules[_UserModel.__module__].UserSession = UserSession  # type: ignore[attr-defined]
 
 
 # ----------------------------------------------------------------------
@@ -131,14 +150,6 @@ def direct_permissions(user: Any) -> list[str]:
     return list(getattr(user, "permissions", None) or [])
 
 
-def session_version(user: Any) -> int:
-    """The user's current session version (0 when there is no row)."""
-    if isinstance(user, Model):
-        row = get_access(user)
-        return int(row.session_version or 0) if row is not None else 0
-    return int(getattr(user, "session_version", 0) or 0)
-
-
 # ----------------------------------------------------------------------
 # Changing privileges — trusted code only
 # ----------------------------------------------------------------------
@@ -152,7 +163,7 @@ def ensure_access(user: Model) -> UserAccess:
     """
     row = get_access(user)
     if row is None:
-        row = UserAccess(is_superuser=False, can_access_admin=False, permissions=[], session_version=0)
+        row = UserAccess(is_superuser=False, can_access_admin=False, permissions=[])
         user.access = row  # type: ignore[attr-defined]
     return row
 
@@ -179,81 +190,23 @@ def set_access(
 
 
 def invalidate_sessions(user: Model) -> None:
-    """Make every session cookie issued to ``user`` so far stop working."""
-    row = ensure_access(user)
-    row.session_version = int(row.session_version or 0) + 1
-
-
-# ----------------------------------------------------------------------
-# Moving pre-0.2 data out of user_data
-# ----------------------------------------------------------------------
-
-#: Keys FastFrame <= 0.1.x stored privileges under, inside ``user_data``.
-LEGACY_KEYS = ("admin_access", "superuser", "permissions", "session_version")
-
-
-def move_legacy_privileges(*, apply: bool = False) -> list[dict[str, Any]]:
-    """Move privilege keys out of every user's ``user_data`` into ``UserAccess``.
-
-    Must run inside a session (``session_scope()``), after the
-    ``auth_user_access`` table has been migrated. Returns one report entry
-    per user that had legacy keys. With ``apply=False`` (the default)
-    nothing is written — review the report first: until this release
-    ``user_data`` was writable through the admin and REST APIs, so a key
-    found there may have been set by someone who should not have it.
-
-    Merging is additive: flags are OR-ed with any existing row, permission
-    lists are unioned, and the larger session version wins (so existing
-    session cookies stay valid). The legacy keys are then removed from
-    ``user_data`` so they can never be read again by mistake.
-    """
-    from . import get_user_model
-
-    user_model = get_user_model()
-    report: list[dict[str, Any]] = []
-    for user in user_model.objects.all():
-        data = dict(getattr(user, "user_data", None) or {})
-        legacy = {key: data.pop(key) for key in LEGACY_KEYS if key in data}
-        if not legacy:
-            continue
-        report.append({"user": str(user), "pk": getattr(user, _user_pk_name()), "legacy": legacy})
-        if not apply:
-            continue
-
-        row = ensure_access(user)
-        if legacy.get("superuser"):
-            row.is_superuser = True
-        if legacy.get("admin_access"):
-            row.can_access_admin = True
-        perms = legacy.get("permissions")
-        if isinstance(perms, list) and perms:
-            row.permissions = sorted(set(row.permissions or []) | {str(p) for p in perms})
-        try:
-            legacy_version = int(legacy.get("session_version", 0) or 0)
-        except (TypeError, ValueError):
-            legacy_version = 0
-        row.session_version = max(int(row.session_version or 0), legacy_version)
-        user.user_data = data  # type: ignore[attr-defined]  # new dict: marks the JSON column changed
-        user.save()
-    return report
-
-
-def _user_pk_name() -> str:
+    """Sign ``user`` out of every browser session, now."""
     from fastframe.admin.serializers import get_pk_name
 
-    return get_pk_name(_UserModel)
+    from .session import delete_user_sessions
+
+    delete_user_sessions(getattr(user, get_pk_name(type(user))))
 
 
 __all__ = [
     "ACCESS_TABLE",
-    "LEGACY_KEYS",
-    "move_legacy_privileges",
+    "SESSIONS_TABLE",
     "UserAccess",
+    "UserSession",
     "get_access",
     "is_superuser",
     "can_access_admin",
     "direct_permissions",
-    "session_version",
     "ensure_access",
     "set_access",
     "invalidate_sessions",

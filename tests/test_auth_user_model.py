@@ -113,7 +113,7 @@ def test_user_metadata_properties():
     assert user.permissions == ["blog.add_post", "blog.change_post"]
 
     # None of it leaks into the generic-CRUD-writable JSON field
-    for key in ("admin_access", "superuser", "permissions", "session_version"):
+    for key in ("admin_access", "superuser", "permissions"):
         assert key not in (user.user_data or {})
 
     # Test preferences
@@ -311,15 +311,6 @@ def test_check_password_uses_constant_time_compare(monkeypatch):
     user.check_password("mypassword123")
 
     assert len(calls) == 1
-
-
-def test_session_version_starts_at_zero_and_invalidate_bumps_it():
-    user = User(username="sess", email="sess@example.com")
-    assert user.session_version == 0
-    user.invalidate_sessions()
-    assert user.session_version == 1
-    user.invalidate_sessions()
-    assert user.session_version == 2
 
 
 @patch("fastframe.conf.settings.DEFAULT_AUTO_FIELD", "UUIDField")

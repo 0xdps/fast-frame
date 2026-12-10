@@ -14,6 +14,16 @@ feature bumps the minor version.
 
 ### Security
 
+- **Logout ends the session server-side.** Sessions were stateless signed
+  cookies valid for 14 days: logout only asked the browser to drop the
+  cookie, so a copied or stolen cookie kept working, and the only
+  revocation was logging the user out of every device. Sessions now live in
+  a new `auth_sessions` table (the cookie, renamed `ff_session`, holds a
+  random key; only its SHA-256 is stored). Logout deletes that session;
+  `User.invalidate_sessions()` deletes all of a user's sessions at once;
+  changing a password through the admin or REST API deletes the user's
+  other sessions; every login issues a fresh key. `SESSION_COOKIE_AGE`
+  sets the lifetime. `session_version` is gone.
 - **Login rate limiting covers password spraying and distributed
   guessing, with bounded memory.** Attempts were limited only per
   (client IP, username) pair, so one IP trying many usernames, or many IPs
@@ -36,15 +46,12 @@ feature bumps the minor version.
   publicly known default (`ImproperlyConfigured`). Previously a project
   deployed without setting `SECRET_KEY` signed every session cookie with
   the key published in FastFrame's source, so anyone could forge an admin
-  session. Session signing also refuses an empty key outright.
+  session.
   `startproject` writes a git-ignored `.env` (mode `0600`) with a random
   `SECRET_KEY` and `DEBUG=true` for local development; the generated
   settings read both from the environment, with `DEBUG` off when unset.
   Settings now load `.env` before reading the settings module, whichever
   entry point touches them first.
-  **Upgrading:** set `SECRET_KEY` in production; set `DEBUG = True` (or
-  `DEBUG=true` in `.env`) for local development if your settings relied
-  on the old default.
 - `manage.py check` reports `fastframe.E007` when the app would refuse to
   start, and the new `check --deploy` flags `DEBUG` on, short keys,
   disabled security headers, wildcard CORS with credentials, and disabled
@@ -65,16 +72,13 @@ feature bumps the minor version.
 - **Privilege escalation through the REST and admin APIs.** Any active
   user with an API token could write their own `user_data` (making
   themselves superuser and admin), overwrite another user's password hash,
-  or read every account. Fixed by the changes below. Upgrading needs a
-  migration and `manage.py moveuseraccess`; see
-  [docs/auth.md](docs/auth.md#upgrading-from-01x).
-- Superuser, admin access, direct permissions, and the session version
-  moved out of `user_data` into a new `auth_user_access` table
+  or read every account. Fixed by the changes below.
+- Superuser, admin access, and direct permissions moved out of `user_data` into a new `auth_user_access` table
   (`fastframe.contrib.auth.access.UserAccess`), which is never exposed
   through the admin or REST API. `user_data` keys `admin_access`,
-  `superuser`, `permissions`, and `session_version` are no longer read.
-  `User.can_access_admin`, `is_superuser`, `permissions`,
-  `session_version`, and `invalidate_sessions()` keep working.
+  `superuser`, and `permissions` are no longer read.
+  `User.can_access_admin`, `is_superuser`, `permissions`, and
+  `invalidate_sessions()` keep working.
 - The active user model and `Group` always enforce permissions in the
   admin and REST API, whatever their `ModelAdmin` says. Managing accounts
   needs `auth.*` permissions or superuser; `can_access_admin` alone no
@@ -87,13 +91,11 @@ feature bumps the minor version.
 
 ### Added
 
-- `manage.py moveuseraccess [--apply]` moves 0.1.x privilege keys out of
-  `user_data` (dry run by default).
 - `ForeignKey(primary_key=True)` and `ForeignKey(unique=True)` work; the
   reverse side of either is a single object, not a list.
 - `manage.py check` reports `fastframe.E006` when the `auth_user_access`
-  table isn't owned by an installed app (a custom user model's app must
-  import `UserAccess`).
+  or `auth_sessions` table isn't owned by an installed app (a custom user
+  model's app must import `UserAccess` and `UserSession`).
 
 ### Fixed
 
@@ -103,8 +105,7 @@ feature bumps the minor version.
   write failed when recording the audit entry), no `auth_tokens` (token
   login failed), and no `auth_users_groups` (`User.groups` unusable).
   Models defined anywhere in an installed app's package now count, as do
-  their join tables. Existing projects: run `makemigrations` then
-  `migrate` to create the missing tables.
+  their join tables.
 - Recording an audit entry runs in a savepoint, so if it fails the change
   being audited is still saved. Before, a failed audit insert left the
   session unusable and the write itself was rolled back.

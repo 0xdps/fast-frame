@@ -12,11 +12,11 @@ True` by default.
 ### How it works
 
 - `POST /api/admin/login` — verify `{"username", "password"}` (rate-limited,
-  see "Rate Limiting" below), set a signed, `httponly` session cookie
-  (`ff_admin_session`, HMAC-SHA256 over `SECRET_KEY`, 14-day expiry). The
-  cookie payload includes a `session_version` checked against the user's
-  live value on every request — see "Session Revocation" below.
-- `POST /api/admin/logout` — clear the session cookie.
+  see "Rate Limiting" below), create a server-side session and set its
+  random key in an `httponly` cookie (`ff_session`, 14-day expiry). See
+  "Session Revocation" below.
+- `POST /api/admin/logout` — delete the session server-side and clear the
+  cookie.
 - `GET /api/admin/me` — return the current admin user, or `401` if not
   logged in.
 - Every other `/api/admin/*` route requires that cookie and rejects requests
@@ -115,12 +115,12 @@ in a genuinely multi-instance deployment. See
 
 ## Session Revocation
 
-Session cookies carry a `session_version` alongside the user id. Calling
-`user.invalidate_sessions()` (then `user.save()`) bumps that counter,
-which immediately invalidates every previously issued cookie for that
-user — the next request with an old cookie gets `401`, without needing a
-server-side session table. Useful after a password change, or to force
-sign-out on a suspected compromised session.
+Sessions live in the `auth_sessions` table; the cookie holds only a random
+key (stored as its SHA-256). Logout deletes that session, so a stolen copy
+of the cookie dies with it. `user.invalidate_sessions()` deletes every
+session of that user at once, and a password change through the admin or
+REST API deletes the user's other sessions. See
+[auth.md](auth.md#sessions).
 
 ## Timing-Safe Authentication
 

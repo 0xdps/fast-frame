@@ -78,7 +78,7 @@ def test_login_with_bad_credentials_rejected(client):
         json={"username": "admin1", "password": "wrong-pass"},
     )
     assert response.status_code == 401
-    assert "ff_admin_session" not in response.cookies
+    assert "ff_session" not in response.cookies
 
 
 def test_login_without_admin_access_forbidden(client):
@@ -104,7 +104,7 @@ def test_login_success_sets_cookie_and_unlocks_api(client):
     )
     assert login_response.status_code == 200
     assert login_response.json()["data"]["username"] == "admin2"
-    assert "ff_admin_session" in login_response.cookies
+    assert "ff_session" in login_response.cookies
 
     # Now the same client (cookie persists) can hit protected routes.
     me_response = client.get("/api/admin/me")
