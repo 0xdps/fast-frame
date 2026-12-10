@@ -160,5 +160,13 @@ Details: [auth.md](auth.md).
 | --- | --- |
 | `DATABASE_URL` | `"sqlite:///./db.sqlite3"` |
 | `INSTALLED_APPS` | `[]` |
-| `SECRET_KEY` | development placeholder |
-| `DEBUG` | `True` |
+| `SECRET_KEY` | development placeholder (rejected when `DEBUG` is off) |
+| `DEBUG` | `False` |
+
+With `DEBUG` off, the app refuses to start if `SECRET_KEY` is empty or a
+publicly known default (`ImproperlyConfigured`): every session cookie,
+including the admin's, is signed with it. `fastframe startproject` writes a
+git-ignored `.env` with a freshly generated `SECRET_KEY` and `DEBUG=true` for
+local development; the generated `config/settings.py` reads both from the
+environment. In production, set `SECRET_KEY` to a long random value and leave
+`DEBUG` unset. `python manage.py check --deploy` reviews the rest.

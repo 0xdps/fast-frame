@@ -14,6 +14,24 @@ feature bumps the minor version.
 
 ### Security
 
+- **Secure project defaults.** `DEBUG` now defaults to `False`, and with
+  `DEBUG` off the app refuses to start when `SECRET_KEY` is empty or a
+  publicly known default (`ImproperlyConfigured`). Previously a project
+  deployed without setting `SECRET_KEY` signed every session cookie with
+  the key published in FastFrame's source, so anyone could forge an admin
+  session. Session signing also refuses an empty key outright.
+  `startproject` writes a git-ignored `.env` (mode `0600`) with a random
+  `SECRET_KEY` and `DEBUG=true` for local development; the generated
+  settings read both from the environment, with `DEBUG` off when unset.
+  Settings now load `.env` before reading the settings module, whichever
+  entry point touches them first.
+  **Upgrading:** set `SECRET_KEY` in production; set `DEBUG = True` (or
+  `DEBUG=true` in `.env`) for local development if your settings relied
+  on the old default.
+- `manage.py check` reports `fastframe.E007` when the app would refuse to
+  start, and the new `check --deploy` flags `DEBUG` on, short keys,
+  disabled security headers, wildcard CORS with credentials, and disabled
+  login rate limiting.
 - **List filters are an allow-list.** The admin and REST list endpoints
   used to turn every query parameter into an ORM filter, including
   relationship paths and lookups, so any model with a foreign key to

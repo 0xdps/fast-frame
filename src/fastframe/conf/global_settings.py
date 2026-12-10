@@ -108,5 +108,9 @@ HEALTH_CHECK: str | None = None
 MIDDLEWARE: list[str] = []
 
 # ===== Security =====
+# Projects set both from the environment (``startproject`` writes a random
+# SECRET_KEY to a git-ignored ``.env``). This default is public: with DEBUG
+# off, get_asgi_application() refuses to start while it is in use (see
+# fastframe.core.security).
 SECRET_KEY = "dev-secret-key-change-in-production"
-DEBUG = True
+DEBUG = False

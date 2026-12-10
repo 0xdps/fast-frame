@@ -34,6 +34,7 @@ def run_startproject(name: str, directory: str | None = None) -> Path:
         raise SystemExit(1) from exc
 
     print(f"Project '{project_slug}' created at {destination}")
+    print("  .env holds a generated SECRET_KEY and DEBUG=true for local development (git-ignored).")
     print(f"  cd {destination.name}")
     print("  pip install fast-frame  # or pip install -e /path/to/fast-frame")
     print("  python manage.py migrate")

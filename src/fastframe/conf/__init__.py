@@ -29,6 +29,12 @@ class Settings:
             if name.isupper():
                 setattr(self, name, getattr(global_settings, name))
 
+        # Settings modules read os.environ at import time (SECRET_KEY, DEBUG,
+        # DATABASE_URL), so .env must be loaded first whichever entry point
+        # touches settings first.
+        from fastframe.core.settings import _load_dotenv_once
+
+        _load_dotenv_once()
         module_name = os.environ.get("FASTFRAME_SETTINGS_MODULE")
         if module_name:
             user_settings = importlib.import_module(module_name)

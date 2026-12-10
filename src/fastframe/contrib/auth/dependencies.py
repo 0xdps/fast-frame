@@ -34,9 +34,9 @@ def _debug_setting() -> bool:
     try:
         from fastframe.conf import settings
 
-        return bool(getattr(settings, "DEBUG", True))
+        return bool(getattr(settings, "DEBUG", False))
     except (ImportError, AttributeError):
-        return True
+        return False
 
 
 def snapshot_user(user: Any) -> Any:
