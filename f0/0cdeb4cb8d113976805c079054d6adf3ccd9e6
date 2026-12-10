@@ -1,0 +1,50 @@
+tests/test_auth_user_model.py
+  s_fe26cd6cae2855::t_cdf761a258afdc 29,33,36,57,59-68,79,82,86,93,95-96,100,102,106,108,112,114-118,129,132,137,141,150-151,154,158,204,207,210,217,221,225,229,287,293-294
+src/fastframe/cli/commands/moveuseraccess.py
+  s_fe26cd6cae2855::t_02fb9297dcb04c 1-52
+src/fastframe/admin/auth.py
+  s_fe26cd6cae2855::t_cdf761a258afdc 99,120,123,126
+src/fastframe/core/checks.py
+  s_fe26cd6cae2855::t_cdf761a258afdc 94,126-173,200
+src/fastframe/cli/manage.py
+  s_fe26cd6cae2855::t_cdf761a258afdc 16,39
+tests/test_user_access.py
+  s_fe26cd6cae2855::t_f3b84bc7e2a649 104-109,111-127
+  s_fe26cd6cae2855::t_7700fe46ed6e4b 192-198
+  s_fe26cd6cae2855::t_f8c5700fd749ad 1-103,110,128-191,199-296
+src/fastframe/contrib/auth/access.py
+  s_fe26cd6cae2855::t_b0ad18335df110 85-93
+  s_fe26cd6cae2855::t_cdf761a258afdc 82
+  s_fe26cd6cae2855::t_e9799e9c514153 219,241
+  s_fe26cd6cae2855::t_b21d3381e148a0 43-57
+  s_fe26cd6cae2855::t_250797c0efefe0 187-218,220-240,242-246,249-250
+  s_fe26cd6cae2855::t_937eed7c4ca448 1-42,58-81,83-84,94-186,247-248,251-260
+examples/custom_user/accounts/models.py
+  s_fe26cd6cae2855::t_cdf761a258afdc 33-38
+src/fastframe/contrib/auth/views.py
+  s_fe26cd6cae2855::t_cdf761a258afdc 61,82,85
+src/fastframe/cli/commands/createadminuser.py
+  s_fe26cd6cae2855::t_cdf761a258afdc 10-12,14,23,27-28,33,35-36,41,43-44,49,51-52,61,69,77-79,82,88,91
+src/fastframe/contrib/auth/permissions.py
+  s_fe26cd6cae2855::t_cdf761a258afdc 43-45,65-66,69
+src/fastframe/contrib/auth/dependencies.py
+  s_fe26cd6cae2855::t_cdf761a258afdc 51,60-61,89,98,152
+src/fastframe/contrib/auth/models.py
+  s_fe26cd6cae2855::t_cdf761a258afdc 15,18-22,24,27,30,32-35,37-38,40-41,45,54-56,63,67,71-76,80-83,87-90,94-97,101-104,113-115,124-126,130-134,138-141,146,151,153,169,176,183,185,202,205,208,213,215,220,253-278
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f00cdeb4cb8d113976805c079054d6adf3ccd9e6",
+  "prompts": {},
+  "sessions": {
+    "s_fe26cd6cae2855": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ba39d0a2-3fea-4572-a203-af7bf7ba2921",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Devendra Pratap <dps.manit@gmail.com>"
+    }
+  }
+}
