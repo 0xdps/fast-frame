@@ -1,0 +1,25 @@
+src/fastframe/http/asgi.py
+  s_fe26cd6cae2855::t_9617f808dcf5fb 192-195
+tests/test_request_transaction.py
+  s_fe26cd6cae2855::t_9617f808dcf5fb 1-56
+CHANGELOG.md
+  s_fe26cd6cae2855::t_381b23fb97f99b 111-116
+docs/session-lifecycle.md
+  s_fe26cd6cae2855::t_3baea5fa866855 29,77
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f60f3375edcb5ef75d79a58882b1ea022043b244",
+  "prompts": {},
+  "sessions": {
+    "s_fe26cd6cae2855": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ba39d0a2-3fea-4572-a203-af7bf7ba2921",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Devendra Pratap <dps.manit@gmail.com>"
+    }
+  }
+}
