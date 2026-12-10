@@ -1,0 +1,40 @@
+docs/orm-features.md
+  s_fe26cd6cae2855::t_980f84ea914d1c 18-26,31-36
+  s_fe26cd6cae2855::t_1e35ba91ef7f3a 27-30
+src/fastframe/models/__init__.py
+  s_fe26cd6cae2855::t_724dcba92ea969 10,17
+src/fastframe/models/fields.py
+  s_fe26cd6cae2855::t_724dcba92ea969 64,81,95,141-142,563-564,590,632-633
+tests/test_orm_meta_and_slicing.py
+  s_fe26cd6cae2855::t_980f84ea914d1c 34,90,134-136
+  s_fe26cd6cae2855::t_ae563e76f0330a 151
+  s_fe26cd6cae2855::t_c82e18cbf7da64 1-33,35-89,91-133,137-150,152-200
+CHANGELOG.md
+  s_fe26cd6cae2855::t_980f84ea914d1c 119-132
+src/fastframe/models/options.py
+  s_fe26cd6cae2855::t_980f84ea914d1c 85-88
+  s_fe26cd6cae2855::t_724dcba92ea969 1-84,89,91-96
+  s_fe26cd6cae2855::t_1e35ba91ef7f3a 90
+src/fastframe/models/base.py
+  s_fe26cd6cae2855::t_724dcba92ea969 124-137
+src/fastframe/models/manager.py
+  s_fe26cd6cae2855::t_96390a4846c403 32-43,45-49,53-58,137-138,141-143,366-401
+docs/models-fields-design.md
+  s_fe26cd6cae2855::t_980f84ea914d1c 184-185,194-199,201-205
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5672dac76ee236ed42176df2f129bc31f893db90",
+  "prompts": {},
+  "sessions": {
+    "s_fe26cd6cae2855": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ba39d0a2-3fea-4572-a203-af7bf7ba2921",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Devendra Pratap <dps.manit@gmail.com>"
+    }
+  }
+}
