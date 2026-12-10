@@ -108,6 +108,12 @@ feature bumps the minor version.
 
 ### Fixed
 
+- The admin API, login/logout/me and token routes no longer block the
+  event loop. They were `async def` but ran synchronous database queries
+  and PBKDF2 password hashing directly, so one slow query or login stalled
+  every other request. They are now `def` routes, which FastAPI runs in its
+  threadpool. The new `fastframe.http.body.json_object_body` dependency
+  reads a JSON object body for such routes.
 - The per-request database transaction rolls back when the response is an
   error (status 400 or above). It committed unless an exception escaped
   the app, but `HTTPException` and registered exception handlers turn

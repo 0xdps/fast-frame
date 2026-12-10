@@ -23,7 +23,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 
 from fastframe.contrib.auth.dependencies import (
     SESSION_COOKIE_NAME,
@@ -31,6 +31,7 @@ from fastframe.contrib.auth.dependencies import (
     get_current_user,
     start_session,
 )
+from fastframe.http.body import json_object_body
 
 
 def get_current_admin_user(request: Request) -> Any | None:
@@ -93,20 +94,13 @@ def get_admin_auth_router() -> APIRouter:
     )
 
     @router.post("/login")
-    async def login(request: Request, response: Response) -> dict[str, Any]:
+    def login(request: Request, response: Response, body: dict[str, Any] = Depends(json_object_body)) -> dict[str, Any]:
         """Verify credentials and set the admin session cookie."""
         from fastframe.contrib.auth import authenticate
         from fastframe.contrib.auth.access import can_access_admin
         from fastframe.contrib.auth.dependencies import snapshot_user
         from fastframe.core.ratelimit import enforce_login_rate_limit, record_login_success
         from fastframe.db.session import session_scope
-
-        try:
-            body = await request.json()
-        except Exception as e:
-            raise HTTPException(status_code=400, detail="Invalid JSON body") from e
-        if not isinstance(body, dict):
-            raise HTTPException(status_code=400, detail="JSON body must be an object")
 
         username = str(body.get("username", ""))
         password = str(body.get("password", ""))
@@ -126,13 +120,13 @@ def get_admin_auth_router() -> APIRouter:
         return {"data": _user_summary(snapshot)}
 
     @router.post("/logout")
-    async def logout(request: Request, response: Response) -> dict[str, Any]:
+    def logout(request: Request, response: Response) -> dict[str, Any]:
         """End the session server-side and clear its cookie."""
         end_session(request, response)
         return {"data": {"loggedOut": True}}
 
     @router.get("/me")
-    async def me(request: Request) -> dict[str, Any]:
+    def me(request: Request) -> dict[str, Any]:
         """Return the current admin user, or 401 if not logged in."""
         user = get_current_user(request)
         if user is None:

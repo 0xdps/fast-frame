@@ -24,6 +24,17 @@ Implemented in `fastframe/db/session.py`.
 
 Synchronous SQLAlchemy session per request — the only supported mode in v0.1/v0.2. Async endpoints and async SQLAlchemy are **out of scope**; document "sync ORM + async routes" as a known limitation rather than half-supporting it.
 
+**Define routes that use the database with `def`, not `async def`.** FastAPI runs `def` routes in a worker thread; an `async def` route runs on the event loop, so every query (and password hashing at login) in it stalls all other requests until it finishes. All of FastFrame's own database routes (admin API, login/logout/me, token endpoints) are `def`. When a route needs the JSON body, read it with the async dependency `fastframe.http.body.json_object_body` instead of `await request.json()`:
+
+```python
+from fastframe.http.body import json_object_body
+
+
+@router.post("/notes")
+def create_note(body: dict = Depends(json_object_body)):
+    return Note.objects.create(title=body["title"])
+```
+
 1. `db_session_middleware` (installed by `get_asgi_application()`) opens a session at request start via `begin_session()`.
 2. Route handlers and `Model.objects.*` use that session via `get_current_session()` / `Depends(get_session)`.
 3. **Commit only when the response status is below 400.** An `HTTPException`, an exception turned into a response by a registered handler, a returned `4xx`/`5xx` response, or an unhandled exception all roll back. Always closed after the response, regardless of outcome. To keep a write despite an error response (say, recording a failed attempt), do it in its own `session_scope()`.
