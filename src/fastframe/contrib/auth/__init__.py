@@ -12,31 +12,30 @@ if TYPE_CHECKING:
 def get_user_model() -> type[Model]:
     """
     Return the User model that is active in this project.
-    
+
     Similar to Django's get_user_model(), this allows apps to reference
     the user model without hard-coding a specific model class.
-    
+
     Returns:
         The user model class specified by AUTH_USER_MODEL setting
     """
     from fastframe.conf import settings
-    
-    app_label, model_name = settings.AUTH_USER_MODEL.split('.')
-    
+
+    app_label, model_name = settings.AUTH_USER_MODEL.split(".")
+
     # Import the module containing the model
     try:
-        if app_label == 'auth':
+        if app_label == "auth":
             # Default built-in User model
             from .models import User
+
             return User
         else:
             # Custom user model in another app
             module = importlib.import_module(f"{app_label}.models")
             return getattr(module, model_name)
     except (ImportError, AttributeError) as e:
-        raise ImportError(
-            f"Could not import user model '{settings.AUTH_USER_MODEL}': {e}"
-        ) from e
+        raise ImportError(f"Could not import user model '{settings.AUTH_USER_MODEL}': {e}") from e
 
 
 def authenticate(username: str, password: str) -> Model | None:
@@ -46,11 +45,11 @@ def authenticate(username: str, password: str) -> Model | None:
     Similar to Django's authenticate(). Looks up the user by username,
     checks the password hash, and rejects inactive users.
 
-    Runs a password hash comparison unconditionally, even when the
-    username doesn't exist (against a fixed dummy hash) — this keeps
-    "unknown username" and "wrong password" roughly the same shape in
-    response time, so an attacker can't use timing to enumerate valid
-    usernames against this endpoint.
+    Every attempt with a non-empty password costs exactly one password
+    hash, whether the username is unknown, the user is inactive, has no
+    usable password, or the password is simply wrong. So response time
+    doesn't reveal which usernames exist. Unknown users are checked against
+    a fixed dummy hash (``DUMMY_PASSWORD_HASH``).
 
     Args:
         username: The username to look up.
@@ -61,7 +60,7 @@ def authenticate(username: str, password: str) -> Model | None:
     """
     from fastframe.models.exceptions import DoesNotExist, MultipleObjectsReturned
 
-    from .hashers import check_password, make_password
+    from .hashers import DUMMY_PASSWORD_HASH, check_password
 
     if not username or not password:
         return None
@@ -70,15 +69,16 @@ def authenticate(username: str, password: str) -> Model | None:
     try:
         user = user_model.objects.get(username=username)
     except (DoesNotExist, MultipleObjectsReturned):
-        # No such user — still hash `password` against a dummy value of the
-        # same shape, so this branch costs about as much time as the one
-        # below where a real user's hash is checked.
-        check_password(password, make_password("dummy-password-for-timing"))
+        check_password(password, DUMMY_PASSWORD_HASH)
         return None
 
-    if not getattr(user, "is_active", True):
-        check_password(password, make_password("dummy-password-for-timing"))
+    if not getattr(user, "password", True):
+        # Unusable (empty) password: check_password would return at once.
+        check_password(password, DUMMY_PASSWORD_HASH)
         return None
-    if not user.check_password(password):
+    # Check the real hash before the active flag, so an inactive account
+    # costs the same as an active one.
+    valid = user.check_password(password)
+    if not valid or not getattr(user, "is_active", True):
         return None
     return user

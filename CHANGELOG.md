@@ -14,6 +14,12 @@ feature bumps the minor version.
 
 ### Security
 
+- **Login no longer leaks which usernames exist through timing.**
+  `authenticate()` hashed the password twice for an unknown or inactive
+  user (`make_password` then `check_password`), not at all for a user
+  without a usable password, and once for a wrong password, so response
+  time told them apart. Every path now costs exactly one PBKDF2 run,
+  checking unknown users against a fixed `DUMMY_PASSWORD_HASH`.
 - **Secure project defaults.** `DEBUG` now defaults to `False`, and with
   `DEBUG` off the app refuses to start when `SECRET_KEY` is empty or a
   publicly known default (`ImproperlyConfigured`). Previously a project
