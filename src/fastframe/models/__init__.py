@@ -1,4 +1,5 @@
-from fastframe.db.session import atomic
+from fastframe.db.config import ConfigurationError, configure
+from fastframe.db.session import atomic, session_scope
 from fastframe.models import fields
 from fastframe.models.base import Model
 from fastframe.models.exceptions import (
@@ -11,6 +12,9 @@ from fastframe.models.options import Index
 from fastframe.models.query import F, Q
 
 __all__ = [
+    "ConfigurationError",
+    "configure",
+    "session_scope",
     "Model",
     "DoesNotExist",
     "MultipleObjectsReturned",

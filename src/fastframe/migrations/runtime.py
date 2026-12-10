@@ -74,7 +74,7 @@ def run_migrations_online() -> None:
     registry, target_metadata = _prepare_metadata()
     version_locations = [str(p) for p in get_version_locations(registry, None)]
     include_object = _include_app_objects_factory(_get_app_table_names(registry))
-    connectable = get_engine(None)
+    connectable = get_engine()
 
     with connectable.connect() as connection:
         context.configure(

@@ -27,7 +27,7 @@ def execute(args: argparse.Namespace) -> None:
     registry = bootstrap(None)
     import_app_models(registry)
 
-    session, token = begin_session(None)
+    session, token = begin_session()
     banner = (
         "FastFrame shell (Python REPL)\n"
         "Models and SHELL_IMPORTS / shell_startup.py are loaded.\n"

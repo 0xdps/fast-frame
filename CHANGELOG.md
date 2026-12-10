@@ -107,7 +107,15 @@ feature bumps the minor version.
 - Generic updates can no longer change a record's primary key.
 
 ### Added
-
+- **The ORM works without the framework.** `fastframe.models.configure(url, ...)`
+  sets the database, default primary key type, UUID generation and engine
+  options, so scripts and other frameworks can define models and run queries
+  without a FastFrame project. The ORM modules no longer import settings,
+  and importing `fastframe.models` no longer loads FastAPI, Starlette,
+  Pydantic or Alembic. Inside a project nothing changes: configuration still
+  comes from `DATABASE_URL`, `DEFAULT_AUTO_FIELD` and `UUID_GENERATION`,
+  and an explicit `configure()` takes precedence. A test guards the import
+  boundary.
 - `ForeignKey(primary_key=True)` and `ForeignKey(unique=True)` work; the
   reverse side of either is a single object, not a list.
 - `manage.py check` reports `fastframe.E006` when the `auth_user_access`

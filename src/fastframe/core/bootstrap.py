@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from fastframe.core.apps import AppsRegistry, populate_apps
-from fastframe.core.settings import load_settings
+from fastframe.core.settings import load_settings, set_active_settings_module
 
 _registry: AppsRegistry | None = None
 
@@ -10,6 +10,7 @@ def bootstrap(settings_module: str | None = None) -> AppsRegistry:
     """Load settings, build the app registry, and run AppConfig.ready()."""
     global _registry
     settings = load_settings(settings_module)
+    set_active_settings_module(settings_module)
     from fastframe.conf import settings as conf_settings
 
     conf_settings.reload()
@@ -45,6 +46,7 @@ def reset_bootstrap() -> None:
     """Clear bootstrap state (for tests)."""
     global _registry
     _registry = None
+    set_active_settings_module(None)
     from fastframe.db.engine import reset_engine
     from fastframe.db.session import reset_session_factory
 

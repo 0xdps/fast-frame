@@ -186,7 +186,7 @@ def _add_session_middleware(app: FastAPI, settings_module: str | None) -> None:
         request: Request,
         call_next: Callable[[Request], Response],
     ) -> Response:
-        session, token = begin_session(settings_module)
+        session, token = begin_session()
         try:
             response = await call_next(request)
             # HTTPException and registered exception handlers turn errors

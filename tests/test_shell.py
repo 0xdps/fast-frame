@@ -9,7 +9,7 @@ def test_build_shell_namespace_models_and_imports(miniproject_env) -> None:
     from fastframe.shell.context import build_shell_namespace
 
     registry = bootstrap(None)
-    session, token = begin_session(None)
+    session, token = begin_session()
     try:
         namespace = build_shell_namespace(registry, session)
     finally:
@@ -35,7 +35,7 @@ def test_app_shell_hook(miniproject_env) -> None:
 
     registry = bootstrap(None)
     registry.app_configs = [HookConfig()]
-    session, token = begin_session(None)
+    session, token = begin_session()
     try:
         namespace = build_shell_namespace(registry, session)
     finally:
