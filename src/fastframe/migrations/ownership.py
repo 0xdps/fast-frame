@@ -14,32 +14,61 @@ from fastframe.models.base import Model, ModelMeta
 def table_owners(registry: AppsRegistry) -> dict[str, str]:
     """Map table name to the app that owns it.
 
-    Framework apps (dotted names) share the ``config`` owner. Many-to-many
-    join tables belong to the app that declared the field.
+    An app owns every model in its ``models`` module and every model
+    defined anywhere in its package (e.g. ``fastframe.admin.audit``,
+    ``fastframe.contrib.auth.tokens``), plus the join tables of the
+    many-to-many fields those models declare. Framework apps (dotted
+    names) share the ``config`` owner. The first installed app to claim a
+    table owns it.
     """
     from fastframe.models.fields import ManyToManyField
 
+    all_models = _all_models()
     owners: dict[str, str] = {}
     for app_config in registry.app_configs:
-        models_module = sys.modules.get(f"{app_config.name}.models")
-        if models_module is None:
-            continue
         owner = FRAMEWORK_MIGRATION_APP if "." in app_config.name else app_config.name
-        for attr_name in dir(models_module):
-            attr = getattr(models_module, attr_name)
-            if not _is_model(attr):
-                continue
-            owners[attr.__tablename__] = owner
-            fields = getattr(attr, "_fields_for_fk_setup", {}) or {}
+        for model in _app_models(app_config.name, all_models):
+            owners.setdefault(model.__tablename__, owner)
+            fields = getattr(model, "_fields_for_fk_setup", {}) or {}
             for field_name, field in fields.items():
                 if isinstance(field, ManyToManyField):
-                    table_name = field.db_table or f"{attr.__tablename__}_{field_name}"
-                    owners[table_name] = owner
+                    table_name = field.db_table or f"{model.__tablename__}_{field_name}"
+                    owners.setdefault(table_name, owner)
     return owners
 
 
+def _all_models() -> list[type[Model]]:
+    """Every concrete model class defined so far, in definition order."""
+    found: list[type[Model]] = []
+    stack = list(reversed(Model.__subclasses__()))
+    while stack:
+        cls = stack.pop()
+        if cls in found:
+            continue
+        found.append(cls)
+        stack.extend(reversed(cls.__subclasses__()))
+    return [cls for cls in found if _is_model(cls)]
+
+
+def _app_models(app_name: str, all_models: list[type[Model]]) -> list[type[Model]]:
+    """Models in ``{app_name}.models`` plus those defined in the app's package."""
+    models: list[type[Model]] = []
+    models_module = sys.modules.get(f"{app_name}.models")
+    if models_module is not None:
+        for attr_name in dir(models_module):
+            attr = getattr(models_module, attr_name)
+            if _is_model(attr) and attr not in models:
+                models.append(attr)
+    prefix = f"{app_name}."
+    for model in all_models:
+        module = getattr(model, "__module__", "") or ""
+        if (module == app_name or module.startswith(prefix)) and model not in models:
+            models.append(model)
+    return models
+
+
 def _is_model(attr: Any) -> bool:
-    return (
+    return bool(
         isinstance(attr, ModelMeta)
         and issubclass(attr, Model)
         and attr is not Model
@@ -97,8 +126,5 @@ def group_operations(
 
     skipped = [name for name in order if name in seen and only is not None and name not in only]
     selected = [name for name in order if upgrade_by_app[name] and (only is None or name in only)]
-    groups = [
-        (name, upgrade_by_app[name], downgrade_by_app[name])
-        for name in selected
-    ]
+    groups = [(name, upgrade_by_app[name], downgrade_by_app[name]) for name in selected]
     return groups, skipped
