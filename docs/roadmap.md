@@ -85,8 +85,7 @@ Closed most of the gaps called out in [ADMIN_SECURITY_WARNING.md](ADMIN_SECURITY
   applied by `create_app()`.
 
 **Deferred to a later release:** `ManyToManyField(through=...)` (custom
-columns on a join table) and CSRF tokens beyond the existing
-`SameSite=Lax` mitigation — see [ADMIN_SECURITY_WARNING.md](ADMIN_SECURITY_WARNING.md)
+columns on a join table) — see [ADMIN_SECURITY_WARNING.md](ADMIN_SECURITY_WARNING.md)
 for the up-to-date list of what's still open.
 
 ## Phase 4.5 — App registry for batteries + richer ORM ✅

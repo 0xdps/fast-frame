@@ -69,7 +69,7 @@ Authentication and authorization are now handled. These are still open:
 | **Timing-safe login** | ✅ Implemented — constant-time hash compare, dummy-hash on unknown/inactive username | — |
 | **Rate Limiting on `/login` / `/api/auth/token`** | ✅ Implemented — in-memory sliding window + lockout; see "Rate Limiting" below | — |
 | **CORS / security headers** | ✅ Implemented — opt-in `CORS_ALLOWED_ORIGINS`, `SECURE_HEADERS` on by default | — |
-| **CSRF Protection** | ⚠️ Mitigated only (cookie is `SameSite=Lax`; no CSRF token) | LOW-MEDIUM |
+| **CSRF Protection** | ✅ Implemented — `Sec-Fetch-Site`/`Origin` check on unsafe requests, plus `SameSite=Lax` cookies; see "CSRF Protection" below | — |
 | **Per-object (row-level) permissions** | ❌ Not implemented — permissions are per-model only | LOW |
 | **`ManyToManyField(through=...)`** | ❌ Not implemented — deferred, see the [roadmap](https://github.com/0xdps/fast-frame/blob/trunk/docs/roadmap.md) | — |
 | **Audit Logging** | ✅ Implemented — see below | — |
@@ -112,6 +112,32 @@ instances/workers behind a load balancer. It blunts naive, single-process
 brute-forcing; it is not a substitute for a shared backend (Redis, etc.)
 in a genuinely multi-instance deployment. See
 [settings.md](settings.md#rate-limiting).
+
+## CSRF Protection
+
+`fastframe.middleware.csrf.CrossOriginProtectionMiddleware` (on by default,
+`CSRF_PROTECTION`) rejects forged requests with `403`. For every unsafe
+request (POST, PUT, PATCH, DELETE):
+
+1. An `Origin` in `CSRF_TRUSTED_ORIGINS`, or listed explicitly in
+   `CORS_ALLOWED_ORIGINS` (not `"*"`), is allowed.
+2. Otherwise, if the browser sent `Sec-Fetch-Site`, only `same-origin` and
+   `none` are allowed. `same-site` (a sibling subdomain) and `cross-site`
+   are rejected.
+3. Otherwise, if it sent `Origin`, its host must equal the `Host` header.
+4. Otherwise the request isn't from a browser (curl, server-to-server) and
+   is allowed.
+
+Requests with an `Authorization` header and no cookies are exempt: bearer
+tokens aren't sent automatically, so they can't be forged. This is the
+algorithm of Go's `http.CrossOriginProtection`; it needs no token in forms
+or JavaScript, and it also stops login CSRF (no session yet) and attacks
+from sibling subdomains, which `SameSite=Lax` alone allows.
+
+A frontend on another origin that posts with cookies must be listed in
+`CSRF_TRUSTED_ORIGINS` (or `CORS_ALLOWED_ORIGINS`). Behind a proxy that
+rewrites `Host`, step 3 can reject old browsers without `Sec-Fetch-Site`;
+pass the original `Host` through.
 
 ## Session Revocation
 
@@ -248,7 +274,7 @@ with **0.1.0**. The current package is **0.1.3** — see
 | Rate limiting on login/token endpoints | ✅ Released |
 | CORS + security headers + `MIDDLEWARE` setting | ✅ Released |
 | Timing-safe authentication, password strength policy, token expiry | ✅ Released |
-| CSRF token (beyond `SameSite=Lax` mitigation) | 📋 Planned |
+| CSRF protection (`Sec-Fetch-Site`/`Origin` check) | ✅ Released |
 | Per-object (row-level) permissions | 📋 Planned |
 | `ManyToManyField(through=...)` | 📋 Planned |
 
@@ -280,8 +306,8 @@ If you discover a security issue in FastFrame:
 ---
 
 **The FastFrame 0.1.3 admin requires login by default and supports opt-in,
-per-request permissions, rate limiting, session revocation, and
-CORS/security headers. CSRF tokens and per-object permissions are still on
+per-request permissions, rate limiting, server-side sessions, CSRF
+protection, and CORS/security headers. Per-object permissions are still on
 the roadmap — see the Security Roadmap above.**
 
 *Updated: 2026-10-04*

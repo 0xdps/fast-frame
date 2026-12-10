@@ -118,7 +118,7 @@ def get_asgi_application(settings_module: str | None = None, **kwargs: Any) -> F
 
 
 def _apply_middleware(app: FastAPI, settings: Any) -> None:
-    """Wire up ``MIDDLEWARE`` + the built-in CORS/security-headers middleware.
+    """Wire up ``MIDDLEWARE`` + the built-in CSRF/CORS/security-headers middleware.
 
     Added in this order — ``add_middleware`` makes the *last*-added
     middleware the outermost, so CORS (added last) wraps everything else,
@@ -130,6 +130,13 @@ def _apply_middleware(app: FastAPI, settings: Any) -> None:
             raise ImportError(f"Invalid MIDDLEWARE entry (expected 'module.ClassName'): {dotted_path!r}")
         middleware_cls = getattr(importlib.import_module(module_path), class_name)
         app.add_middleware(middleware_cls)
+
+    if bool(getattr(settings, "CSRF_PROTECTION", True)):
+        from fastframe.middleware.csrf import CrossOriginProtectionMiddleware
+
+        # Outside MIDDLEWARE, so a forged request is rejected before any
+        # project code runs; inside CORS, which answers preflights.
+        app.add_middleware(CrossOriginProtectionMiddleware)
 
     if bool(getattr(settings, "SECURE_HEADERS", True)):
         from fastframe.middleware.security import SecurityHeadersMiddleware

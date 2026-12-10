@@ -59,4 +59,4 @@ Decided in [ADR 0012](adr/0012-background-jobs.md). These are not deferred.
 | Caching | Proposed in [ADR 0013](adr/0013-caching.md). Not implemented. One cache, Redis by default, in-process for tests |
 | Custom management commands | Implemented. An installed app ships `<app>/management/commands/<name>.py`. See [cli.md](cli.md#app-commands) |
 | Full backend protocols | The cache is Redis or in-process, as [ADR 0013](adr/0013-caching.md) proposes. Storage backends will not be added. Auth backends beyond the shipped session and token auth stay planned for later |
-| CSRF tokens, per-object permissions, `ManyToManyField(through=...)` | Still deferred. See [ADMIN_SECURITY_WARNING.md](ADMIN_SECURITY_WARNING.md) |
+| Per-object permissions, `ManyToManyField(through=...)` | Still deferred. See [ADMIN_SECURITY_WARNING.md](ADMIN_SECURITY_WARNING.md) |
