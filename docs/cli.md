@@ -185,13 +185,20 @@ python manage.py showtasks  # list Beat schedules and registered tasks
 
 ### `createadminuser`
 
-Creates a user from `AUTH_USER_MODEL` with `user_data.admin_access` and
-`user_data.superuser` set. Prompts for username, email, and password unless
-the flags are passed:
+Creates a user from `AUTH_USER_MODEL` and grants it superuser and admin
+access in the `auth_user_access` table. Prompts for username, email, and
+password unless the flags are passed:
 
 ```text
 python manage.py createadminuser --username admin --email admin@example.com --password secret --no-input
 ```
+
+### `moveuseraccess`
+
+One-time upgrade from 0.1.x: moves `admin_access`, `superuser`,
+`permissions`, and `session_version` out of `user_data` into
+`auth_user_access`. A dry run by default; pass `--apply` to write. See
+[auth.md](auth.md#upgrading-from-01x).
 
 ### `startadmin`
 

@@ -379,7 +379,9 @@ def _build_crud_router(
         try:
             cleaned = deserialize_payload(model, payload)
             cleaned = model_admin.get_editable_fields(cleaned, partial=False)
+            raw_password = _pop_password(model, cleaned)
             instance = model(**cleaned)
+            _apply_password(instance, raw_password)
             instance.full_clean()
             session.add(instance)
             session.flush()
@@ -429,8 +431,10 @@ def _build_crud_router(
         try:
             cleaned = deserialize_payload(model, payload, partial=True)
             cleaned = model_admin.get_editable_fields(cleaned, partial=True)
+            raw_password = _pop_password(model, cleaned)
             for field_name, value in cleaned.items():
                 setattr(instance, field_name, value)
+            _apply_password(instance, raw_password)
             instance.full_clean()
             session.add(instance)
             session.flush()
@@ -550,6 +554,36 @@ def _build_crud_router(
         return {"data": deleted}
 
     return router
+
+
+_NO_PASSWORD: Any = object()
+
+
+def _pop_password(model: type, cleaned: dict[str, Any]) -> Any:
+    """Take ``password`` out of a payload when the model hashes it itself.
+
+    A model with ``set_password()`` (the built-in ``User``, custom user
+    models) must never get a client-supplied value stored as-is: it would be
+    plaintext, or a hash the client chose. It goes through
+    :func:`_apply_password` instead.
+    """
+    if "password" not in cleaned or not callable(getattr(model, "set_password", None)):
+        return _NO_PASSWORD
+    return cleaned.pop("password")
+
+
+def _apply_password(instance: Any, raw_password: Any) -> None:
+    """Hash (and validate) a password via the model's own ``set_password()``."""
+    if raw_password is _NO_PASSWORD:
+        return
+    if not isinstance(raw_password, str) or not raw_password:
+        raise ValidationError(errors={"password": "Enter a password."})
+    try:
+        instance.set_password(raw_password)
+    except ValidationError:
+        raise
+    except Exception as e:  # noqa: BLE001 - surface any policy failure as a field error
+        raise ValidationError(errors={"password": str(e)}) from e
 
 
 def _validation_error_detail(e: ValidationError) -> dict:

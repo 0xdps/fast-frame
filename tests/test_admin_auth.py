@@ -111,8 +111,8 @@ def test_login_success_sets_cookie_and_unlocks_api(client):
     assert me_response.status_code == 200
     assert me_response.json()["data"]["username"] == "admin2"
 
-    list_response = client.get("/api/admin/user")
-    assert list_response.status_code == 200
+    schema_response = client.get("/api/admin/schema")
+    assert schema_response.status_code == 200
 
 
 def test_logout_clears_session(client):

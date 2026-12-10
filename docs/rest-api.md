@@ -117,7 +117,9 @@ requirement here. Per-model permissions still come from each model's
 `has_change_permission`, `has_delete_permission`, `has_view_permission`
 booleans (same for every user, unchanged from before), or, if the model
 opts in with `enforce_permissions = True`, per-request checks against
-Django-style permission strings on the current user/their groups. See
+Django-style permission strings on the current user/their groups. The
+user model and `Group` are always checked that way, so an ordinary user
+cannot read or change accounts. See
 [permissions.md](permissions.md) for the full model. Both surfaces
 (admin and this API) share the same registry and the same permission
 resolution.

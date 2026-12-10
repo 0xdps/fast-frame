@@ -12,8 +12,51 @@ feature bumps the minor version.
 
 ## [Unreleased]
 
+### Security
+
+- **Privilege escalation through the REST and admin APIs.** Any active
+  user with an API token could write their own `user_data` (making
+  themselves superuser and admin), overwrite another user's password hash,
+  or read every account. Fixed by the changes below. Upgrading needs a
+  migration and `manage.py moveuseraccess`; see
+  [docs/auth.md](docs/auth.md#upgrading-from-01x).
+- Superuser, admin access, direct permissions, and the session version
+  moved out of `user_data` into a new `auth_user_access` table
+  (`fastframe.contrib.auth.access.UserAccess`), which is never exposed
+  through the admin or REST API. `user_data` keys `admin_access`,
+  `superuser`, `permissions`, and `session_version` are no longer read.
+  `User.can_access_admin`, `is_superuser`, `permissions`,
+  `session_version`, and `invalidate_sessions()` keep working.
+- The active user model and `Group` always enforce permissions in the
+  admin and REST API, whatever their `ModelAdmin` says. Managing accounts
+  needs `auth.*` permissions or superuser; `can_access_admin` alone no
+  longer allows it.
+- A `password` sent through the admin or REST API goes through the model's
+  `set_password()` (hashed and validated). Previously it was stored as
+  sent: the admin's "Change password" saved plaintext, and a client could
+  plant a hash of its choosing.
+- Generic updates can no longer change a record's primary key.
+
+### Added
+
+- `manage.py moveuseraccess [--apply]` moves 0.1.x privilege keys out of
+  `user_data` (dry run by default).
+- `ForeignKey(primary_key=True)` and `ForeignKey(unique=True)` work; the
+  reverse side of either is a single object, not a list.
+- `manage.py check` reports `fastframe.E006` when the `auth_user_access`
+  table isn't owned by an installed app (a custom user model's app must
+  import `UserAccess`).
+
 ### Fixed
 
+- `ForeignKey` columns take their type from the target's primary key, so
+  foreign keys to `UUIDField`/`BigAutoField` models get matching columns
+  (previously always `INTEGER`).
+- `ForeignKey` dropped `primary_key` and `unique`.
+- `ForeignKey(on_delete="SET_NULL")` no longer demands an explicit
+  `null=True` (it is already the default).
+- SQLite connections now run `PRAGMA foreign_keys=ON`, so `ON DELETE
+  CASCADE`/`RESTRICT` and dangling references behave as on Postgres.
 - `ModelMeta` no longer trips mypy's metaclass-conflict check on every
   single `Model` subclass. The real metaclass (SQLAlchemy's
   `DeclarativeAttributeIntercept`, resolved at runtime via
