@@ -19,15 +19,15 @@ def execute(args) -> None:
     """Create the admin user."""
     from fastframe.contrib.auth import get_user_model
     from fastframe.core.bootstrap import bootstrap
-    from fastframe.db.session import session_scope
+    from fastframe_orm.session import session_scope
 
     bootstrap()
     User = get_user_model()
 
     # Privileges live in their own table; import it so it is on the metadata.
     from fastframe.contrib.auth.access import set_access
-    from fastframe.db.engine import get_engine
     from fastframe.models import Model
+    from fastframe_orm.engine import get_engine
 
     Model.metadata.create_all(bind=get_engine())
 

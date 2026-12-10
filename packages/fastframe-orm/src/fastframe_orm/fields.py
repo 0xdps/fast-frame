@@ -1,11 +1,11 @@
-"""Django-style declarative fields for FastFrame models.
+"""Django-style declarative fields for models.
 
 Provides a clean, ergonomic API for defining model fields while compiling to
 SQLAlchemy underneath. Admin auto-generates forms by introspecting field
 metadata.
 
 Example:
-    from fastframe.models import Model, fields
+    from fastframe_orm import Model, fields
 
     class Book(Model):
         title = fields.CharField(max_length=200)
@@ -166,13 +166,13 @@ class Field:
         """
         # Blank check (for forms, not DB)
         if not self.blank and value in (None, ""):
-            from fastframe.models.exceptions import ValidationError
+            from fastframe_orm.exceptions import ValidationError
 
             raise ValidationError(f"{self.verbose_name} cannot be blank.")
 
         # Choices validation
         if self.choices and value not in [choice[0] for choice in self.choices]:
-            from fastframe.models.exceptions import ValidationError
+            from fastframe_orm.exceptions import ValidationError
 
             raise ValidationError(f"{self.verbose_name} must be one of: {[c[0] for c in self.choices]}")
 
@@ -228,7 +228,7 @@ class CharField(Field):
     def validate(self, value: Any) -> None:
         super().validate(value)
         if value and len(str(value)) > self.max_length:
-            from fastframe.models.exceptions import ValidationError
+            from fastframe_orm.exceptions import ValidationError
 
             raise ValidationError(f"{self.verbose_name} cannot exceed {self.max_length} characters.")
 
@@ -388,7 +388,7 @@ class EmailField(CharField):
     def validate(self, value: Any) -> None:
         super().validate(value)
         if value and not self.EMAIL_REGEX.match(str(value)):
-            from fastframe.models.exceptions import ValidationError
+            from fastframe_orm.exceptions import ValidationError
 
             raise ValidationError(f"{self.verbose_name} must be a valid email address.")
 
@@ -418,7 +418,7 @@ class URLField(CharField):
     def validate(self, value: Any) -> None:
         super().validate(value)
         if value and not self.URL_REGEX.match(str(value)):
-            from fastframe.models.exceptions import ValidationError
+            from fastframe_orm.exceptions import ValidationError
 
             raise ValidationError(f"{self.verbose_name} must be a valid URL.")
 
@@ -448,7 +448,7 @@ class UUIDField(Field):
                        "database" for database-side generation (requires DB support)
             **kwargs: Additional field options
         """
-        from fastframe.db.config import model_option
+        from fastframe_orm.config import model_option
 
         self.generation = generation or model_option("uuid_generation")
 
@@ -603,7 +603,7 @@ class ForeignKey(Field):
     def get_sqlalchemy_type(self) -> Any:
         # Placeholder only. The real type is copied from the target model's
         # primary-key column once the target is resolved (see
-        # fastframe.models.base._install_relationship), so a ForeignKey to a
+        # fastframe_orm.base._install_relationship), so a ForeignKey to a
         # UUID- or BigInteger-keyed model gets a matching column.
         return Integer
 
@@ -738,7 +738,7 @@ class ManyToManyField(Field):
 
         ModelMeta special-cases ManyToManyField and skips this call; the
         relationship is installed later, after ``__table__`` exists, by
-        ``fastframe.models.base._setup_m2m_relationships``.
+        ``fastframe_orm.base._setup_m2m_relationships``.
         """
         return None
 

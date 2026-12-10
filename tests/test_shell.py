@@ -5,8 +5,8 @@ def test_build_shell_namespace_models_and_imports(miniproject_env) -> None:
     from users.models import User
 
     from fastframe.core.bootstrap import bootstrap
-    from fastframe.db.session import begin_session, end_session
     from fastframe.shell.context import build_shell_namespace
+    from fastframe_orm.session import begin_session, end_session
 
     registry = bootstrap(None)
     session, token = begin_session()
@@ -23,8 +23,8 @@ def test_build_shell_namespace_models_and_imports(miniproject_env) -> None:
 def test_app_shell_hook(miniproject_env) -> None:
     from fastframe.core.apps import AppConfig
     from fastframe.core.bootstrap import bootstrap
-    from fastframe.db.session import begin_session, end_session
     from fastframe.shell.context import build_shell_namespace
+    from fastframe_orm.session import begin_session, end_session
 
     class HookConfig(AppConfig):
         name = "fastframe.health"

@@ -211,7 +211,7 @@ unknown field raises `ValueError` when the class is defined.
 ### Field Base Class
 
 ```python
-# fastframe/models/fields.py
+# fastframe_orm/fields.py
 
 
 class Field:
@@ -265,7 +265,7 @@ class Field:
 ### ModelMeta Metaclass
 
 ```python
-# fastframe/models/base.py
+# fastframe_orm/base.py
 
 
 class ModelMeta(type):
@@ -310,7 +310,7 @@ class ModelMeta(type):
 ### Concrete Field Implementation Example
 
 ```python
-# fastframe/models/fields.py
+# fastframe_orm/fields.py
 
 
 class CharField(Field):

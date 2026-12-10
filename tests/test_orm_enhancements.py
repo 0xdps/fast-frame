@@ -14,9 +14,9 @@ from contextlib import contextmanager
 
 import pytest
 
-from fastframe.db.session import session_scope
 from fastframe.models import Model, fields
-from fastframe.models.query import F
+from fastframe_orm.query import F
+from fastframe_orm.session import session_scope
 
 
 class Counter(Model):
@@ -47,7 +47,7 @@ class Book(Model):
 
 
 def _create_all():
-    from fastframe.db.engine import get_engine
+    from fastframe_orm.engine import get_engine
 
     Model.metadata.create_all(bind=get_engine())
 
@@ -56,7 +56,7 @@ def _create_all():
 def _count_queries():
     from sqlalchemy import event
 
-    from fastframe.db.engine import get_engine
+    from fastframe_orm.engine import get_engine
 
     counter = {"n": 0}
     engine = get_engine()

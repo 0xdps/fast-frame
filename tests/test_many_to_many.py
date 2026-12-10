@@ -7,7 +7,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import scoped_session, sessionmaker
 
 from fastframe.models import Model, fields
-from fastframe.models.fields import RelatedList
+from fastframe_orm.fields import RelatedList
 
 
 @pytest.fixture
@@ -18,7 +18,7 @@ def test_db():
     session_factory = sessionmaker(bind=engine)
     Session = scoped_session(session_factory)
 
-    import fastframe.db.session as session_module
+    import fastframe_orm.session as session_module
 
     original_get = session_module.get_current_session
 

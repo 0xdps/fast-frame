@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING, Any, ClassVar
 
 from sqlalchemy.orm import DeclarativeBase
 
-from fastframe.models.manager import Manager
+from fastframe_orm.manager import Manager
 
 if TYPE_CHECKING:
     # Statically, name DeclarativeBase's real metaclass directly so type
@@ -16,7 +16,7 @@ if TYPE_CHECKING:
     # and could move between SQLAlchemy versions.
     from sqlalchemy.orm.decl_api import DeclarativeAttributeIntercept as _ModelMetaBase
 
-    from fastframe.models.fields import Field
+    from fastframe_orm.fields import Field
 else:
     _ModelMetaBase = type(DeclarativeBase)
 
@@ -55,7 +55,7 @@ class ModelMeta(_ModelMetaBase):
         fields: dict[str, Field] = {}
         for key, value in list(namespace.items()):
             # Import here to avoid circular dependency
-            from fastframe.models.fields import Field
+            from fastframe_orm.fields import Field
 
             if isinstance(value, Field):
                 fields[key] = value
@@ -68,25 +68,25 @@ class ModelMeta(_ModelMetaBase):
         if not has_pk and "id" not in fields:
             # Primary key type: configure(default_auto_field=...) or, under
             # FastFrame, the DEFAULT_AUTO_FIELD setting.
-            from fastframe.db.config import model_option
+            from fastframe_orm.config import model_option
 
             auto_field_type = model_option("default_auto_field")
 
             if auto_field_type == "AutoField":
-                from fastframe.models.fields import AutoField
+                from fastframe_orm.fields import AutoField
 
                 auto_id = AutoField()
             elif auto_field_type == "BigAutoField":
-                from fastframe.models.fields import BigAutoField
+                from fastframe_orm.fields import BigAutoField
 
                 auto_id = BigAutoField()
             elif auto_field_type == "UUIDField":
-                from fastframe.models.fields import UUIDField
+                from fastframe_orm.fields import UUIDField
 
                 auto_id = UUIDField(primary_key=True)
             else:
                 raise ValueError(
-                    f"Invalid DEFAULT_AUTO_FIELD: {auto_field_type}. "
+                    f"Invalid default_auto_field: {auto_field_type!r}. "
                     f"Must be 'AutoField', 'BigAutoField', or 'UUIDField'."
                 )
 
@@ -96,7 +96,7 @@ class ModelMeta(_ModelMetaBase):
         # Convert fields to SQLAlchemy mapped_column and type annotations.
         # ManyToManyField never becomes a column — its relationship is
         # installed later, after __table__ exists (see _setup_m2m_relationships).
-        from fastframe.models.fields import ManyToManyField
+        from fastframe_orm.fields import ManyToManyField
 
         annotations = namespace.setdefault("__annotations__", {})
         for field_name, field in fields.items():
@@ -121,7 +121,7 @@ class ModelMeta(_ModelMetaBase):
         # Meta.indexes / Meta.unique_together -> __table_args__
         table_name = namespace.get("__tablename__")
         if table_name and (meta_options.get("indexes") or meta_options.get("unique_together")):
-            from fastframe.models.options import build_table_args
+            from fastframe_orm.options import build_table_args
 
             table_args = build_table_args(table_name, meta_options, set(fields))
             existing = namespace.get("__table_args__")
@@ -311,7 +311,7 @@ def _install_m2m_relationship(model_class: type, field_name: str, field: Any, ta
     """
     from sqlalchemy.orm import relationship as sa_relationship
 
-    from fastframe.models.fields import RelatedList
+    from fastframe_orm.fields import RelatedList
 
     join_table = _m2m_join_table(model_class, field_name, field, target)
     left_name, right_name, _ = _m2m_column_names(model_class, target)
@@ -407,7 +407,7 @@ def _setup_fk_relationships(model_class: type, fields: dict[str, Any]) -> None:
     - ``author``: a relationship to the Author model
     - ``posts`` on Author when ``related_name="posts"``
     """
-    from fastframe.models.fields import ForeignKey
+    from fastframe_orm.fields import ForeignKey
 
     if not hasattr(model_class, "__table__"):
         return
@@ -433,7 +433,7 @@ def _setup_m2m_relationships(model_class: type, fields: dict[str, Any]) -> None:
     - ``tags``: a RelatedList relationship to Tag
     - ``posts`` on Tag (the ``related_name``)
     """
-    from fastframe.models.fields import ManyToManyField
+    from fastframe_orm.fields import ManyToManyField
 
     if not hasattr(model_class, "__table__"):
         return
@@ -454,7 +454,7 @@ class Model(DeclarativeBase, metaclass=ModelMeta):
     """SQLAlchemy declarative base with Django-like field API and manager.
 
     Example:
-        from fastframe.models import Model, fields
+        from fastframe_orm import Model, fields
 
         class Book(Model):
             title = fields.CharField(max_length=200)
@@ -475,7 +475,7 @@ class Model(DeclarativeBase, metaclass=ModelMeta):
         in ``__init__`` so instances are always in a valid in-memory state.
         We do the same: any field not passed gets its default applied here.
         """
-        from fastframe.models.fields import NOT_PROVIDED
+        from fastframe_orm.fields import NOT_PROVIDED
 
         fields_meta = self._meta.get("fields", {}) if hasattr(self, "_meta") else {}
         for field_name, field in fields_meta.items():
@@ -532,7 +532,7 @@ class Model(DeclarativeBase, metaclass=ModelMeta):
                 continue
 
             # Skip values the database or save() fills in.
-            from fastframe.models.fields import AutoField, BigAutoField, DateTimeField
+            from fastframe_orm.fields import AutoField, BigAutoField, DateTimeField
 
             if isinstance(field, (AutoField, BigAutoField)):
                 continue
@@ -552,7 +552,7 @@ class Model(DeclarativeBase, metaclass=ModelMeta):
             errors["__all__"] = str(e)
 
         if errors:
-            from fastframe.models.exceptions import ValidationError
+            from fastframe_orm.exceptions import ValidationError
 
             raise ValidationError(errors=errors)
 
@@ -573,8 +573,8 @@ class Model(DeclarativeBase, metaclass=ModelMeta):
         if validate:
             self.full_clean()
 
-        from fastframe.db.session import get_current_session
-        from fastframe.models.query import F, FExpression
+        from fastframe_orm.query import F, FExpression
+        from fastframe_orm.session import get_current_session
 
         session = get_current_session()
 
@@ -618,7 +618,7 @@ class Model(DeclarativeBase, metaclass=ModelMeta):
         session.refresh(self)
 
     def delete(self) -> None:
-        from fastframe.db.session import get_current_session
+        from fastframe_orm.session import get_current_session
 
         session = get_current_session()
         session.delete(self)

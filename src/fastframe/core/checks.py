@@ -350,7 +350,7 @@ def _check_database_connection(
     registry: AppsRegistry,
     settings_module: str | None,
 ) -> list[CheckMessage]:
-    from fastframe.db.engine import get_engine
+    from fastframe_orm.engine import get_engine
 
     try:
         engine = get_engine()
@@ -376,8 +376,8 @@ def _check_pending_migrations(
     from alembic.runtime.migration import MigrationContext
     from alembic.script import ScriptDirectory
 
-    from fastframe.db.engine import get_engine
     from fastframe.migrations.runner import build_alembic_config
+    from fastframe_orm.engine import get_engine
 
     try:
         cfg = build_alembic_config(settings_module)

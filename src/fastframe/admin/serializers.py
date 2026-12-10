@@ -14,7 +14,7 @@ from decimal import Decimal, InvalidOperation
 from typing import TYPE_CHECKING, Any
 
 from fastframe.models import fields as f
-from fastframe.models.exceptions import ValidationError
+from fastframe_orm.exceptions import ValidationError
 
 if TYPE_CHECKING:
     from fastframe.models import Model
@@ -66,7 +66,7 @@ def display_label(instance: Any) -> str:
     recognizable text field, so a post's author reads as a name rather than
     an id or a repr.
     """
-    from fastframe.models.base import Model as ModelBase
+    from fastframe_orm.base import Model as ModelBase
 
     for cls in type(instance).__mro__:
         if cls is ModelBase or cls is object:

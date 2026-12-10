@@ -107,6 +107,15 @@ feature bumps the minor version.
 - Generic updates can no longer change a record's primary key.
 
 ### Added
+- **The ORM is its own distribution, `fastframe-orm`** (import `fastframe_orm`),
+  in `packages/fastframe-orm/`. It depends only on SQLAlchemy (plus
+  `uuid-utils` before Python 3.14) and never imports `fastframe`.
+  `fast-frame` depends on it at the same version, and `fastframe.models` is
+  the same API, configured from project settings. The ORM's modules moved
+  from `fastframe.models.*` and `fastframe.db.{config,engine,session}` to
+  `fastframe_orm.*`. `fastframe.models` and `fastframe.db` keep their public
+  names. Development installs both:
+  `pip install -e packages/fastframe-orm -e ".[dev]"`.
 - **The ORM works without the framework.** `fastframe.models.configure(url, ...)`
   sets the database, default primary key type, UUID generation and engine
   options, so scripts and other frameworks can define models and run queries

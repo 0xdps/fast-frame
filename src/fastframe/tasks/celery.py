@@ -22,7 +22,7 @@ class SessionTask(Task):  # pylint: disable=abstract-method
     abstract = True
 
     def __call__(self, *args, **kwargs):
-        from fastframe.db.session import session_scope
+        from fastframe_orm.session import session_scope
 
         with session_scope():
             return super().__call__(*args, **kwargs)

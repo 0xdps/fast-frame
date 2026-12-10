@@ -9,7 +9,7 @@ Instructions for contributing to the **FastFrame framework** repository.
 3. Install in editable mode with dev dependencies:
 
    ```text
-   pip install -e ".[dev]"
+   pip install -e packages/fastframe-orm -e ".[dev]"
    ```
 
 4. Run tests:
@@ -56,7 +56,7 @@ Create a new project from the framework repo:
 ```text
 fastframe startproject mysite
 cd mysite
-pip install -e /path/to/fast-frame   # install fastframe
+pip install -e /path/to/fast-frame/packages/fastframe-orm -e /path/to/fast-frame   # install fastframe
 python manage.py migrate
 python manage.py runserver
 python manage.py test

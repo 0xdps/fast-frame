@@ -54,9 +54,9 @@ from fastframe.admin.serializers import (
     serialize_value,
 )
 from fastframe.admin.site import ModelAdmin, admin_site
-from fastframe.db.session import _get_session_factory, _session_ctx
 from fastframe.http.body import json_object_body
-from fastframe.models.exceptions import DoesNotExist, ValidationError
+from fastframe_orm.exceptions import DoesNotExist, ValidationError
+from fastframe_orm.session import _get_session_factory, _session_ctx
 
 
 def _admin_site_branding() -> dict[str, str]:
@@ -240,7 +240,7 @@ def _build_crud_router(
         total = qs.count()
 
         # Sorting (M2M fields aren't real columns, so they can't be sorted on)
-        from fastframe.models.fields import ManyToManyField
+        from fastframe_orm.fields import ManyToManyField
 
         sort_field_obj = model._meta["fields"].get(sortField) if sortField else None
         # Sorting on a secret (write-only) field would leak its ordering.
@@ -953,7 +953,7 @@ def _resolve_fk_target(model: type, field: Any) -> type:
     if not isinstance(field.to, str):
         return field.to
 
-    from fastframe.models.base import _resolve_target
+    from fastframe_orm.base import _resolve_target
 
     resolved = _resolve_target(model, field.to.split(".")[-1])
     if resolved is not None:

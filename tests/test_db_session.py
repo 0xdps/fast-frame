@@ -7,7 +7,7 @@ def test_get_session_reuses_middleware_session(miniproject_env) -> None:
     from fastapi import Depends
     from fastapi.testclient import TestClient
 
-    from fastframe.db.session import Session, get_session
+    from fastframe_orm.session import Session, get_session
 
     captured_sessions: list[Session] = []
 
@@ -29,7 +29,7 @@ def test_get_session_reuses_middleware_session(miniproject_env) -> None:
 
 def test_get_session_standalone_opens_own_session() -> None:
     """Verify get_session() opens its own session when no middleware is present."""
-    from fastframe.db.session import get_session
+    from fastframe_orm.session import get_session
 
     gen = get_session()
     session = next(gen)

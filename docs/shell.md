@@ -68,7 +68,7 @@ SHELL_AUTO_IMPORT_MODELS = True
 
 # Each string is executed in the shell namespace (one import statement per line)
 SHELL_IMPORTS = [
-    "from fastframe.db.session import session_scope",
+    "from fastframe.db import session_scope",
     "from billing import utils",
 ]
 

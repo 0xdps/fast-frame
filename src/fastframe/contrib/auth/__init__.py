@@ -60,7 +60,7 @@ def authenticate(username: str, password: str) -> Model | None:
     Returns:
         The authenticated user instance, or None if credentials are invalid.
     """
-    from fastframe.models.exceptions import DoesNotExist, MultipleObjectsReturned
+    from fastframe_orm.exceptions import DoesNotExist, MultipleObjectsReturned
 
     from .hashers import check_password, dummy_password_hash, password_needs_rehash
 

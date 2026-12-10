@@ -19,8 +19,8 @@ from fastframe.api import get_rest_api_router, get_rest_auth_router
 from fastframe.contrib.auth.models import User
 from fastframe.contrib.auth.tokens import Token  # noqa: F401 - registers the table
 from fastframe.core.ratelimit import reset_rate_limiters
-from fastframe.db.session import session_scope
 from fastframe.models import Model, fields
+from fastframe_orm.session import session_scope
 
 
 class FaArticle(Model):
@@ -58,7 +58,7 @@ site.register(FaReadOnly, FaReadOnlyAdmin)
 
 @pytest.fixture
 def client(miniproject_env, monkeypatch):
-    from fastframe.db.engine import get_engine
+    from fastframe_orm.engine import get_engine
 
     monkeypatch.setattr("fastframe.admin.api.admin_site", site)
     ensure_audit_log_registered()

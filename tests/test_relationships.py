@@ -18,7 +18,7 @@ def test_db():
     Session = scoped_session(session_factory)
 
     # Patch get_current_session
-    import fastframe.db.session as session_module
+    import fastframe_orm.session as session_module
 
     original_get = session_module.get_current_session
 

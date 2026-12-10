@@ -27,8 +27,8 @@ def test_pagination_dependency_end_to_end(miniproject_env) -> None:
     from fastapi.testclient import TestClient
     from users.models import User
 
-    from fastframe.db.session import session_scope
     from fastframe.http.pagination import pagination
+    from fastframe_orm.session import session_scope
 
     with session_scope():
         for i in range(5):

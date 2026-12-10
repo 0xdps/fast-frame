@@ -6,7 +6,7 @@ set -uo pipefail
 output="$(mktemp)"
 trap 'rm -f "$output"' EXIT
 
-pylint src/fastframe --fail-on=E,F --output-format=text >"$output"
+pylint src/fastframe packages/fastframe-orm/src/fastframe_orm --fail-on=E,F --output-format=text >"$output"
 code=$?
 cat "$output"
 

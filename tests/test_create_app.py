@@ -37,15 +37,15 @@ def test_docs_are_not_mounted_unless_installed(monkeypatch):
 
 def test_static_admin_and_docs_are_mounted(monkeypatch):
     # ":memory:" (not just "sqlite://") is required for StaticPool to kick
-    # in (see fastframe.db.engine.get_engine) — this test now needs the User
+    # in (see fastframe_orm.engine.get_engine) — this test now needs the User
     # table to persist across connections to log in.
     monkeypatch.setenv("DATABASE_URL", "sqlite:///:memory:")
     _reload(monkeypatch, "tests.fixtures.test_settings")
     from fastframe.contrib.auth.models import User
     from fastframe.core.app import create_app
-    from fastframe.db.engine import get_engine
-    from fastframe.db.session import session_scope
     from fastframe.models import Model
+    from fastframe_orm.engine import get_engine
+    from fastframe_orm.session import session_scope
 
     app = create_app()
     assert app.docs_url == "/docs"

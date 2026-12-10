@@ -5,7 +5,7 @@ from typing import Any
 from sqlalchemy import Engine, create_engine, event
 from sqlalchemy.pool import StaticPool
 
-from fastframe.db.config import get_config
+from fastframe_orm.config import get_config
 
 _engine: Engine | None = None
 
@@ -14,7 +14,7 @@ def get_engine() -> Engine:
     """The process-wide engine for the configured database, created on first use.
 
     Raises:
-        fastframe.db.config.ConfigurationError: No database configured.
+        fastframe_orm.config.ConfigurationError: No database configured.
     """
     global _engine
     if _engine is None:

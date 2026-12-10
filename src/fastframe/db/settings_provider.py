@@ -11,7 +11,7 @@ from __future__ import annotations
 import os
 import sys
 
-from fastframe.db.config import DatabaseConfig, set_config_provider
+from fastframe_orm.config import DatabaseConfig, set_config_provider
 
 
 def _project_active() -> bool:

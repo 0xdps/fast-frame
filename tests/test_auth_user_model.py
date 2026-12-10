@@ -9,7 +9,7 @@ import pytest
 from fastframe.contrib.auth import get_user_model
 from fastframe.contrib.auth.models import User
 from fastframe.core.bootstrap import bootstrap
-from fastframe.db.session import session_scope
+from fastframe_orm.session import session_scope
 
 
 @pytest.fixture(autouse=True)
@@ -28,16 +28,16 @@ def setup_test_db():
     bootstrap()
 
     # Create tables
-    from fastframe.db.engine import get_engine
     from fastframe.models import Model
+    from fastframe_orm.engine import get_engine
 
     engine = get_engine()
     Model.metadata.create_all(bind=engine)
 
     yield
 
-    from fastframe.db.engine import reset_engine
-    from fastframe.db.session import reset_session_factory
+    from fastframe_orm.engine import reset_engine
+    from fastframe_orm.session import reset_session_factory
 
     reset_session_factory()
     reset_engine()
@@ -274,7 +274,7 @@ def test_user_crud_operations():
 
 
 def test_set_password_rejects_too_short():
-    from fastframe.models.exceptions import ValidationError
+    from fastframe_orm.exceptions import ValidationError
 
     user = User(username="shortpw", email="short@example.com")
     with pytest.raises(ValidationError):
@@ -282,7 +282,7 @@ def test_set_password_rejects_too_short():
 
 
 def test_set_password_rejects_matching_username():
-    from fastframe.models.exceptions import ValidationError
+    from fastframe_orm.exceptions import ValidationError
 
     user = User(username="samepass", email="same@example.com")
     with pytest.raises(ValidationError):

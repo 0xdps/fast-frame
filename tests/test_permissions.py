@@ -18,8 +18,8 @@ from fastframe.contrib.auth.permissions import (
     permission_codename,
     user_has_model_perm,
 )
-from fastframe.db.session import session_scope
 from fastframe.models import Model, fields
+from fastframe_orm.session import session_scope
 
 
 class Widget(Model):
@@ -61,7 +61,7 @@ def app(miniproject_env, monkeypatch):
     ensure_audit_log_registered()
 
     from fastframe.contrib.auth.tokens import Token  # noqa: F401 - registers table
-    from fastframe.db.engine import get_engine
+    from fastframe_orm.engine import get_engine
 
     Model.metadata.create_all(bind=get_engine())
 
@@ -126,7 +126,7 @@ def test_permission_codename_format():
 
 
 def test_get_effective_permissions_flattens_own_and_group_perms(miniproject_env):
-    from fastframe.db.engine import get_engine
+    from fastframe_orm.engine import get_engine
 
     Model.metadata.create_all(bind=get_engine())
     with session_scope():
@@ -146,7 +146,7 @@ def test_get_effective_permissions_flattens_own_and_group_perms(miniproject_env)
 
 
 def test_user_has_model_perm_respects_superuser(miniproject_env):
-    from fastframe.db.engine import get_engine
+    from fastframe_orm.engine import get_engine
 
     Model.metadata.create_all(bind=get_engine())
     with session_scope():
@@ -195,9 +195,7 @@ def test_group_permission_grants_change(client):
     assert create.status_code == 201
     widget_id = create.json()["data"]["id"]
 
-    update = client.put(
-        f"/api/v1/widget/{widget_id}", json={"name": "renamed"}, headers=headers
-    )
+    update = client.put(f"/api/v1/widget/{widget_id}", json={"name": "renamed"}, headers=headers)
     assert update.status_code == 200
     assert update.json()["data"]["name"] == "renamed"
 
@@ -250,9 +248,7 @@ def test_hard_override_denies_even_with_matching_permission(client):
     vault_id = create.json()["data"]["id"]
 
     gary_token = _token_for(client, "gary")
-    resp = client.delete(
-        f"/api/v1/vault/{vault_id}", headers={"Authorization": f"Bearer {gary_token}"}
-    )
+    resp = client.delete(f"/api/v1/vault/{vault_id}", headers={"Authorization": f"Bearer {gary_token}"})
     assert resp.status_code == 403
 
 

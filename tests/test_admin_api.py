@@ -13,8 +13,8 @@ from fastframe.admin import ModelAdmin, get_admin_api_router, get_admin_auth_rou
 from fastframe.admin.audit import AuditLog, AuditLogAdmin
 from fastframe.admin.site import AdminSite
 from fastframe.contrib.auth.models import User
-from fastframe.db.session import session_scope
 from fastframe.models import Model, fields
+from fastframe_orm.session import session_scope
 
 # ----------------------------------------------------------------------
 # Module-level models (created once)
@@ -89,7 +89,7 @@ def client(miniproject_env, monkeypatch):
     ensure_audit_log_registered()
 
     # Create tables for our module-level models (miniproject only migrates its own)
-    from fastframe.db.engine import get_engine
+    from fastframe_orm.engine import get_engine
 
     engine = get_engine()
     Model.metadata.create_all(bind=engine)
@@ -255,7 +255,7 @@ def test_list_select_related_avoids_n_plus_1(client):
 
     from sqlalchemy import event
 
-    from fastframe.db.engine import get_engine
+    from fastframe_orm.engine import get_engine
 
     with session_scope():
         alice = ApiAuthor.objects.create(name="Alice", email="alice@example.com")

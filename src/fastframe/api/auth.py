@@ -29,7 +29,7 @@ def require_token_user(request: Request) -> Any:
         raise HTTPException(status_code=401, detail="Missing or invalid Authorization header")
 
     from fastframe.contrib.auth.tokens import get_user_from_token
-    from fastframe.db.session import session_scope
+    from fastframe_orm.session import session_scope
 
     with session_scope():
         user = get_user_from_token(raw_token.strip())
@@ -62,7 +62,7 @@ def get_rest_auth_router() -> APIRouter:
         from fastframe.contrib.auth import authenticate
         from fastframe.contrib.auth.tokens import create_token
         from fastframe.core.ratelimit import enforce_login_rate_limit, record_login_success
-        from fastframe.db.session import session_scope
+        from fastframe_orm.session import session_scope
 
         username = str(body.get("username", ""))
         password = str(body.get("password", ""))
@@ -87,7 +87,7 @@ def get_rest_auth_router() -> APIRouter:
     def revoke_current_token(request: Request) -> dict[str, Any]:
         """Revoke the token used to authenticate this request."""
         from fastframe.contrib.auth.tokens import revoke_token
-        from fastframe.db.session import session_scope
+        from fastframe_orm.session import session_scope
 
         auth_header = request.headers.get("authorization", "")
         scheme, _, raw_token = auth_header.partition(" ")

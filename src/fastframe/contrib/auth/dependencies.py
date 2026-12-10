@@ -75,7 +75,7 @@ def get_current_user(request: Request) -> Any | None:
         return None
 
     from fastframe.admin.serializers import get_pk_name
-    from fastframe.db.session import session_scope
+    from fastframe_orm.session import session_scope
 
     from . import get_user_model
     from .session import get_session_user_id
@@ -142,7 +142,7 @@ def start_session(response: Response, *, user_id: Any) -> None:
     A fresh key on every login, so a key planted before login (session
     fixation) never becomes authenticated.
     """
-    from fastframe.db.session import session_scope
+    from fastframe_orm.session import session_scope
 
     from .session import create_session, session_max_age
 
@@ -161,7 +161,7 @@ def start_session(response: Response, *, user_id: Any) -> None:
 
 def end_session(request: Request, response: Response) -> None:
     """Delete this request's server-side session and clear its cookie."""
-    from fastframe.db.session import session_scope
+    from fastframe_orm.session import session_scope
 
     from .session import delete_session
 

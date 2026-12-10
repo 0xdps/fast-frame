@@ -5,7 +5,7 @@ from pathlib import Path
 
 from fastframe.core.apps import AppsRegistry
 from fastframe.core.settings import load_settings
-from fastframe.models.base import Model
+from fastframe_orm.base import Model
 
 
 def get_base_dir(settings_module: str | None = None) -> Path:
@@ -72,9 +72,7 @@ def app_migration_dirs(
         if "." in app_config.name:
             has_framework_models = True
             continue
-        dirs[app_config.name] = _versions_dir(
-            base_dir / app_config.name / "migrations" / "versions"
-        )
+        dirs[app_config.name] = _versions_dir(base_dir / app_config.name / "migrations" / "versions")
     if has_framework_models or not dirs:
         # Insert config first so framework tables are created before app
         # tables that reference them, without displacing project apps.

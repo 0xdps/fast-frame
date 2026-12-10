@@ -47,8 +47,8 @@ def reset_bootstrap() -> None:
     global _registry
     _registry = None
     set_active_settings_module(None)
-    from fastframe.db.engine import reset_engine
-    from fastframe.db.session import reset_session_factory
+    from fastframe_orm.engine import reset_engine
+    from fastframe_orm.session import reset_session_factory
 
     reset_session_factory()
     reset_engine()

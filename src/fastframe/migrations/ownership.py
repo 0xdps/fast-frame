@@ -8,7 +8,7 @@ from typing import Any
 
 from fastframe.core.apps import AppsRegistry
 from fastframe.migrations.paths import FRAMEWORK_MIGRATION_APP
-from fastframe.models.base import Model, ModelMeta
+from fastframe_orm.base import Model, ModelMeta
 
 
 def table_owners(registry: AppsRegistry) -> dict[str, str]:
@@ -21,7 +21,7 @@ def table_owners(registry: AppsRegistry) -> dict[str, str]:
     names) share the ``config`` owner. The first installed app to claim a
     table owns it.
     """
-    from fastframe.models.fields import ManyToManyField
+    from fastframe_orm.fields import ManyToManyField
 
     all_models = _all_models()
     owners: dict[str, str] = {}

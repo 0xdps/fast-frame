@@ -61,7 +61,7 @@ def get_auth_router() -> APIRouter:
         """Verify credentials and set the shared session cookie."""
         from fastframe.contrib.auth import authenticate
         from fastframe.core.ratelimit import enforce_login_rate_limit, record_login_success
-        from fastframe.db.session import session_scope
+        from fastframe_orm.session import session_scope
 
         username = str(body.get("username", ""))
         password = str(body.get("password", ""))

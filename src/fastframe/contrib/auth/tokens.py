@@ -122,7 +122,7 @@ def get_user_from_token(raw_token: str) -> Any | None:
         return None
 
     from fastframe.contrib.auth import get_user_model
-    from fastframe.models.exceptions import DoesNotExist, MultipleObjectsReturned
+    from fastframe_orm.exceptions import DoesNotExist, MultipleObjectsReturned
 
     key_hash = hash_token(raw_token)
     try:
@@ -162,7 +162,7 @@ def get_user_from_token(raw_token: str) -> Any | None:
 
 def revoke_token(raw_token: str) -> bool:
     """Delete the token matching ``raw_token``. Returns True if one was found."""
-    from fastframe.models.exceptions import DoesNotExist, MultipleObjectsReturned
+    from fastframe_orm.exceptions import DoesNotExist, MultipleObjectsReturned
 
     try:
         token = Token.objects.get(key_hash=hash_token(raw_token))

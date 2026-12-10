@@ -13,7 +13,7 @@ def client(miniproject_env):
     from users.models import User
 
     from fastframe.http.asgi import get_asgi_application
-    from fastframe.models.exceptions import DoesNotExist
+    from fastframe_orm.exceptions import DoesNotExist
 
     app = get_asgi_application()
 
@@ -36,7 +36,7 @@ def client(miniproject_env):
 def _emails() -> set[str]:
     from users.models import User
 
-    from fastframe.db.session import session_scope
+    from fastframe_orm.session import session_scope
 
     with session_scope():
         return {u.email for u in User.objects.all()}

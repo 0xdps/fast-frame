@@ -1,10 +1,10 @@
-"""The ORM works without the framework: no settings, no FastAPI.
+"""fastframe-orm works without the framework: no settings, no FastAPI.
 
-Guards the boundary that lets the ORM become its own distribution:
-- ORM-core modules import only the stdlib, SQLAlchemy and each other;
-- a plain script can configure(), define models, and run queries without
-  loading FastAPI, Starlette, Pydantic or Alembic;
-- configure() takes precedence over the framework's settings provider.
+- Its modules import only the stdlib, its declared dependencies and itself.
+- A plain script can configure(), define models and run queries with every
+  framework import blocked.
+- configure() takes precedence over FastFrame's settings provider, and
+  fastframe.models is the same API.
 """
 
 from __future__ import annotations
@@ -17,30 +17,12 @@ from pathlib import Path
 
 import pytest
 
-SRC = Path(__file__).resolve().parent.parent / "src" / "fastframe"
+ROOT = Path(__file__).resolve().parent.parent
+ORM_SRC = ROOT / "packages" / "fastframe-orm" / "src"
+ORM_MODULES = sorted(p.name for p in (ORM_SRC / "fastframe_orm").glob("*.py"))
 
-ORM_CORE = [
-    "models/__init__.py",
-    "models/base.py",
-    "models/fields.py",
-    "models/manager.py",
-    "models/query.py",
-    "models/exceptions.py",
-    "models/options.py",
-    "db/config.py",
-    "db/engine.py",
-    "db/session.py",
-]
-
-# Third-party packages the ORM itself depends on.
+# Third-party packages the ORM itself depends on (see its pyproject.toml).
 ALLOWED_THIRD_PARTY = {"sqlalchemy", "uuid_utils"}
-
-ALLOWED_INTERNAL = (
-    "fastframe.models",
-    "fastframe.db.config",
-    "fastframe.db.engine",
-    "fastframe.db.session",
-)
 
 
 def _imports(path: Path) -> list[str]:
@@ -54,25 +36,37 @@ def _imports(path: Path) -> list[str]:
     return names
 
 
-@pytest.mark.parametrize("relpath", ORM_CORE)
-def test_orm_core_imports_no_framework_code(relpath):
+def test_orm_package_found():
+    assert "base.py" in ORM_MODULES and "session.py" in ORM_MODULES
+
+
+@pytest.mark.parametrize("module", ORM_MODULES)
+def test_orm_imports_only_its_dependencies(module):
     stdlib = sys.stdlib_module_names
-    bad = []
-    for name in _imports(SRC / relpath):
-        top = name.split(".")[0]
-        if top in stdlib or top in ALLOWED_THIRD_PARTY:
-            continue
-        if top == "fastframe" and name.startswith(ALLOWED_INTERNAL):
-            continue
-        bad.append(name)
-    assert not bad, f"{relpath} imports outside the ORM: {bad}"
+    bad = [
+        name
+        for name in _imports(ORM_SRC / "fastframe_orm" / module)
+        if name.split(".")[0] not in stdlib | ALLOWED_THIRD_PARTY | {"fastframe_orm"}
+    ]
+    assert not bad, f"fastframe_orm/{module} imports outside the ORM: {bad}"
 
 
 STANDALONE_SCRIPT = textwrap.dedent(
     """
     import sys
 
-    from fastframe.models import Model, configure, fields, session_scope
+    FRAMEWORK = {"fastframe", "fastapi", "starlette", "pydantic", "alembic", "dotenv"}
+
+
+    class BlockFramework:  # importing any of these fails the script
+        def find_spec(self, name, path=None, target=None):
+            if name.split(".")[0] in FRAMEWORK:
+                raise ImportError(f"the ORM imported {name}")
+
+
+    sys.meta_path.insert(0, BlockFramework())
+
+    from fastframe_orm import Model, configure, fields, get_engine, session_scope
 
 
     class Early(Model):  # defined before configure()
@@ -94,7 +88,7 @@ STANDALONE_SCRIPT = textwrap.dedent(
             ordering = ["title"]
 
 
-    Model.metadata.create_all(__import__("fastframe.db.engine", fromlist=["x"]).get_engine())
+    Model.metadata.create_all(__import__("fastframe_orm.engine", fromlist=["x"]).get_engine())
 
     with session_scope():
         Early.objects.create(name="first")
@@ -108,7 +102,7 @@ STANDALONE_SCRIPT = textwrap.dedent(
         Book.objects.filter(title="B").delete()
         assert Book.objects.count() == 1
 
-    loaded = sorted(m for m in ("fastapi", "starlette", "pydantic", "alembic", "dotenv") if m in sys.modules)
+    loaded = sorted(m for m in sys.modules if m.split(".")[0] in FRAMEWORK)
     assert not loaded, loaded
     print("ok")
     """
@@ -118,7 +112,7 @@ STANDALONE_SCRIPT = textwrap.dedent(
 def test_orm_runs_standalone_without_framework(tmp_path):
     script = tmp_path / "standalone.py"
     script.write_text(STANDALONE_SCRIPT)
-    env = {"PATH": "", "PYTHONPATH": str(SRC.parent)}
+    env = {"PATH": "", "PYTHONPATH": str(ORM_SRC)}
     result = subprocess.run(
         [sys.executable, str(script)],
         capture_output=True,
@@ -135,8 +129,8 @@ def test_orm_runs_standalone_without_framework(tmp_path):
 @pytest.fixture
 def isolated_config():
     """No provider, no explicit configuration; restored afterwards."""
-    from fastframe.db import config
     from fastframe.db.settings_provider import install
+    from fastframe_orm import config
 
     config.set_config_provider(None)
     config.reset()
@@ -184,7 +178,7 @@ def test_invalid_provider_value_is_not_swallowed(isolated_config):
 
 
 def test_engine_options_reach_the_engine(isolated_config):
-    from fastframe.db.engine import get_engine
+    from fastframe_orm.engine import get_engine
 
     isolated_config.configure("sqlite://", engine_options={"echo": True})
     engine = get_engine()
@@ -193,3 +187,14 @@ def test_engine_options_reach_the_engine(isolated_config):
 
     isolated_config.configure("sqlite://")
     assert get_engine() is not engine  # reconfiguring replaces the engine
+
+
+def test_fastframe_models_is_the_orm():
+    import fastframe.models
+    import fastframe_orm
+    from fastframe_orm import config
+
+    for name in fastframe.models.__all__:
+        assert getattr(fastframe.models, name) is getattr(fastframe_orm, name), name
+    # Importing fastframe.models wires the ORM to project settings.
+    assert config._provider is not None

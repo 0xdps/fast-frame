@@ -13,4 +13,4 @@ repos:
         entry: scripts/pylint-check.sh
         language: system
         pass_filenames: false
-        files: ^src/fastframe/.*\.py$
+        files: ^(src/fastframe|packages/fastframe-orm/src/fastframe_orm)/.*\.py$

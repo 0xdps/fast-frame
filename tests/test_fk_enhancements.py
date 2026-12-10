@@ -6,8 +6,8 @@ from sqlalchemy import BigInteger, Uuid
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import configure_mappers
 
-from fastframe.db.session import session_scope
 from fastframe.models import Model, fields
+from fastframe_orm.session import session_scope
 
 
 class FkUuidParent(Model):
@@ -80,7 +80,7 @@ class FkSetNullChild(Model):
 
 @pytest.fixture
 def db(miniproject_env):
-    from fastframe.db.engine import get_engine
+    from fastframe_orm.engine import get_engine
 
     configure_mappers()
     Model.metadata.create_all(bind=get_engine())

@@ -6,7 +6,7 @@ from contextvars import ContextVar
 
 from sqlalchemy.orm import Session, sessionmaker
 
-from fastframe.db.engine import get_engine
+from fastframe_orm.engine import get_engine
 
 _session_ctx: ContextVar[Session | None] = ContextVar("fastframe_db_session", default=None)
 _session_factory: sessionmaker[Session] | None = None

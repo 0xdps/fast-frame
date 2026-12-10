@@ -22,8 +22,8 @@ from fastframe.contrib.auth.hashers import make_password
 from fastframe.contrib.auth.models import Group, User
 from fastframe.contrib.auth.tokens import Token  # noqa: F401 - registers the table
 from fastframe.core.ratelimit import reset_rate_limiters
-from fastframe.db.session import session_scope
 from fastframe.models import Model, fields
+from fastframe_orm.session import session_scope
 
 
 class HardenedNote(Model):
@@ -41,7 +41,7 @@ site.register(HardenedNote, ModelAdmin)
 
 @pytest.fixture
 def app(miniproject_env, monkeypatch):
-    from fastframe.db.engine import get_engine
+    from fastframe_orm.engine import get_engine
 
     monkeypatch.setattr("fastframe.admin.api.admin_site", site)
     ensure_audit_log_registered()

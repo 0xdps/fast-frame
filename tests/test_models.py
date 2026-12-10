@@ -7,7 +7,7 @@ def test_user_objects_crud(miniproject_env) -> None:
     from users.models import User
 
     from fastframe.core.bootstrap import bootstrap
-    from fastframe.db.session import session_scope
+    from fastframe_orm.session import session_scope
 
     bootstrap(None)
 
@@ -28,7 +28,7 @@ def test_get_user_endpoint(miniproject_env) -> None:
     from users.models import User
 
     from fastframe.core.bootstrap import bootstrap
-    from fastframe.db.session import session_scope
+    from fastframe_orm.session import session_scope
 
     bootstrap(None)
 

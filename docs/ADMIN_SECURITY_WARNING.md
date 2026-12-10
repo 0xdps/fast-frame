@@ -37,7 +37,7 @@ True` by default.
 
 ```python
 from fastframe.contrib.auth.models import User
-from fastframe.db.session import session_scope
+from fastframe.db import session_scope
 
 with session_scope():
     user = User(username="admin", email="admin@example.com", password="")

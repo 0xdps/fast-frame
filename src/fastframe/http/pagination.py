@@ -1,12 +1,12 @@
 """Reusable pagination dependency, pairing with `QuerySet.limit()`/`.offset()`.
 
-    from fastapi import Depends
-    from fastframe.http.pagination import Pagination, pagination
+from fastapi import Depends
+from fastframe.http.pagination import Pagination, pagination
 
-    @router.get("/todos")
-    def list_todos(page: Pagination = Depends(pagination)) -> list[dict]:
-        todos = page.apply(Todo.objects.order_by("-created_at"))
-        return [{"id": t.id, "title": t.title} for t in todos]
+@router.get("/todos")
+def list_todos(page: Pagination = Depends(pagination)) -> list[dict]:
+    todos = page.apply(Todo.objects.order_by("-created_at"))
+    return [{"id": t.id, "title": t.title} for t in todos]
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING, TypeVar
 from fastapi import Query
 
 if TYPE_CHECKING:
-    from fastframe.models.manager import QuerySet
+    from fastframe_orm.manager import QuerySet
 
 T = TypeVar("T")
 

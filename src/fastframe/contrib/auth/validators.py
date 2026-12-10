@@ -9,7 +9,7 @@ scoring, etc.).
 
 from __future__ import annotations
 
-from fastframe.models.exceptions import ValidationError
+from fastframe_orm.exceptions import ValidationError
 
 
 def validate_password_strength(raw_password: str, *, username: str | None = None) -> None:
@@ -31,13 +31,9 @@ def validate_password_strength(raw_password: str, *, username: str | None = None
     if not raw_password:
         raise ValidationError(errors={"password": "This field is required."})
     if len(raw_password) < min_length:
-        raise ValidationError(
-            errors={"password": f"Must be at least {min_length} characters long."}
-        )
+        raise ValidationError(errors={"password": f"Must be at least {min_length} characters long."})
     if username and raw_password.lower() == username.lower():
-        raise ValidationError(
-            errors={"password": "Password can't be the same as the username."}
-        )
+        raise ValidationError(errors={"password": "Password can't be the same as the username."})
 
 
 __all__ = ["validate_password_strength"]

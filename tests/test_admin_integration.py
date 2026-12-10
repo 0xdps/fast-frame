@@ -29,8 +29,8 @@ def admin_app():
 @pytest.fixture
 def client(admin_app):
     """Create test client, logged in as an admin user."""
-    from fastframe.db.engine import get_engine
-    from fastframe.db.session import session_scope
+    from fastframe_orm.engine import get_engine
+    from fastframe_orm.session import session_scope
 
     Model.metadata.create_all(bind=get_engine())
     with session_scope():
@@ -73,8 +73,8 @@ def test_admin_api_resources_list(client):
 def _prepare_auth_tables() -> None:
     """Clean up test users, but keep the logged-in "admin" account intact
     (see the ``client`` fixture) so the session cookie stays valid."""
-    from fastframe.db.engine import get_engine
-    from fastframe.db.session import session_scope
+    from fastframe_orm.engine import get_engine
+    from fastframe_orm.session import session_scope
 
     Model.metadata.create_all(bind=get_engine())
     with session_scope():
@@ -85,7 +85,7 @@ def _prepare_auth_tables() -> None:
 
 def test_admin_api_list_users(client):
     """Admin API should list users."""
-    from fastframe.db.session import session_scope
+    from fastframe_orm.session import session_scope
 
     _prepare_auth_tables()
     with session_scope():
@@ -133,7 +133,7 @@ def test_admin_api_create_user(client):
 
 def test_admin_api_get_user(client):
     """Admin API should retrieve a single user."""
-    from fastframe.db.session import session_scope
+    from fastframe_orm.session import session_scope
 
     _prepare_auth_tables()
     with session_scope():
@@ -150,7 +150,7 @@ def test_admin_api_get_user(client):
 
 def test_admin_api_update_user(client):
     """Admin API should update users."""
-    from fastframe.db.session import session_scope
+    from fastframe_orm.session import session_scope
 
     _prepare_auth_tables()
     with session_scope():
@@ -173,7 +173,7 @@ def test_admin_api_update_user(client):
 
 def test_admin_api_delete_user(client):
     """Admin API should delete users."""
-    from fastframe.db.session import session_scope
+    from fastframe_orm.session import session_scope
 
     _prepare_auth_tables()
     with session_scope():

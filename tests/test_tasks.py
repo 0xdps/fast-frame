@@ -71,7 +71,7 @@ def test_task_commits_on_its_own_session(miniproject_env) -> None:
         from celery import shared_task
         from users.models import User
 
-        from fastframe.db.session import session_scope
+        from fastframe_orm.session import session_scope
 
         @shared_task(name="tests.create_user")
         def create_user(email: str) -> int:
